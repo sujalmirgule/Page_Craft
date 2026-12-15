@@ -103,10 +103,10 @@ export const DesignsPage: React.FC = () => {
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-              <Palette className="w-6 h-6 text-emerald-400" /> Reusable Designs
+            <h1 className="font-editorial text-3xl sm:text-4xl text-[#191A16] flex items-center gap-2.5">
+              <Palette className="w-6 h-6 text-[#777B52]" /> Reusable Designs
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#4D4F40] mt-1">
               Pagecraft-native Free, Paid (70% creator / 30% Pagecraft), and Private design templates. Applying creates an independent portfolio copy.
             </p>
           </div>
@@ -114,19 +114,19 @@ export const DesignsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setContributeOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold shadow-sm"
             >
               <Plus className="w-4 h-4" /> Contribute Design
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2630] pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E0D0] pb-2.5">
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setTab('marketplace')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium ${tab === 'marketplace' ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400'}`}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold ${tab === 'marketplace' ? 'bg-[#777B52] text-[#FFF8E8]' : 'text-[#4D4F40] hover:bg-[#F5EFE0]'}`}
             >
               Public Marketplace
             </button>
@@ -134,7 +134,7 @@ export const DesignsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTab('mine')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium ${tab === 'mine' ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400'}`}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold ${tab === 'mine' ? 'bg-[#777B52] text-[#FFF8E8]' : 'text-[#4D4F40] hover:bg-[#F5EFE0]'}`}
               >
                 My Contributed & Purchased
               </button>
@@ -143,7 +143,7 @@ export const DesignsPage: React.FC = () => {
           <select
             value={visibilityFilter}
             onChange={(e) => setVisibilityFilter(e.target.value)}
-            className="rounded-lg border border-[#242D38] bg-[#11161C] px-2.5 py-1.5 text-xs text-slate-200"
+            className="rounded-full border border-[#E7E0D0] bg-[#FFFDF7] px-3.5 py-1.5 text-xs text-[#191A16]"
           >
             <option value="all">All Pricing</option>
             <option value="free">Free</option>
@@ -154,22 +154,22 @@ export const DesignsPage: React.FC = () => {
         {tab === 'marketplace' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {designs.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-[#1E2630] bg-[#11161C] p-12 text-center text-xs text-slate-400">
+              <div className="col-span-full rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-12 text-center text-xs text-[#4D4F40]">
                 No Reusable Designs contributed yet. Be the first creator to publish a design!
               </div>
             ) : (
               designs.map((d) => (
-                <div key={d._id} className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-5 flex flex-col justify-between gap-4">
+                <div key={d._id} className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-5 flex flex-col justify-between gap-4 hover:border-[#777B52] transition-all">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${d.visibility === 'paid' ? 'bg-violet-500/20 text-violet-300' : 'bg-emerald-500/15 text-emerald-300'}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${d.visibility === 'paid' ? 'bg-[#F4D76B] text-[#191A16]' : 'bg-[#777B52] text-[#FFF8E8]'}`}>
                         {d.visibility === 'paid' ? `₹${d.priceInr}` : d.visibility}
                       </span>
-                      <span className="text-[11px] text-slate-500">{d.useCount || 0} clones</span>
+                      <span className="text-[11px] text-[#4D4F40]">{d.useCount || 0} clones</span>
                     </div>
-                    <h3 className="font-bold text-white">{d.title}</h3>
-                    <p className="text-xs text-slate-400">{d.description}</p>
-                    <p className="text-[11px] text-slate-500">Creator: {d.authorName}</p>
+                    <h3 className="font-bold text-[#191A16]">{d.title}</h3>
+                    <p className="text-xs text-[#4D4F40]">{d.description}</p>
+                    <p className="text-[11px] text-[#777B52] font-medium">Creator: {d.authorName}</p>
                   </div>
                   <button
                     type="button"
@@ -178,7 +178,7 @@ export const DesignsPage: React.FC = () => {
                       setApplyTarget(d);
                       setApplySlug(`${normalizeSlug(d.title)}-site`);
                     }}
-                    className="w-full py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold flex items-center justify-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>{d.visibility === 'paid' ? `Unlock & Use (₹${d.priceInr})` : 'Use Design'}</span>
@@ -192,19 +192,19 @@ export const DesignsPage: React.FC = () => {
         {tab === 'mine' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {(mineQuery.data?.contributed || []).map((d: any) => (
-              <div key={d._id} className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-4 space-y-2 text-xs">
+              <div key={d._id} className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-5 space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="font-bold text-white">{d.title}</span>
-                  <span className="uppercase text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">{d.visibility}</span>
+                  <span className="font-bold text-[#191A16]">{d.title}</span>
+                  <span className="uppercase text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F5EFE0] text-[#777B52]">{d.visibility}</span>
                 </div>
-                <p className="text-slate-400">{d.description}</p>
+                <p className="text-[#4D4F40]">{d.description}</p>
                 <button
                   type="button"
                   onClick={() => {
                     setApplyTarget(d);
                     setApplySlug(`${normalizeSlug(d.title)}-copy`);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                  className="px-4 py-1.5 rounded-full bg-[#777B52] text-[#FFF8E8] font-semibold"
                 >
                   Apply to New Portfolio
                 </button>
@@ -215,43 +215,43 @@ export const DesignsPage: React.FC = () => {
 
         {/* Contribute Modal */}
         {contributeOpen && (
-          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-            <form onSubmit={handleContribute} className="w-full max-w-md rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-4">
-              <div className="flex justify-between">
-                <h2 className="text-sm font-bold text-white">Contribute Reusable Design</h2>
-                <button type="button" onClick={() => setContributeOpen(false)} className="text-xs text-slate-400">Close</button>
+          <div className="fixed inset-0 z-50 bg-[#191A16]/55 backdrop-blur-sm flex items-center justify-center p-4">
+            <form onSubmit={handleContribute} className="w-full max-w-md rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4 shadow-2xl">
+              <div className="flex justify-between items-center border-b border-[#E7E0D0] pb-2">
+                <h2 className="font-editorial text-2xl text-[#191A16]">Contribute Reusable Design</h2>
+                <button type="button" onClick={() => setContributeOpen(false)} className="text-xs text-[#4D4F40]">Close</button>
               </div>
-              <select required value={sourcePortfolioId} onChange={(e) => setSourcePortfolioId(e.target.value)} className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white">
+              <select required value={sourcePortfolioId} onChange={(e) => setSourcePortfolioId(e.target.value)} className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]">
                 <option value="">Source portfolio...</option>
                 {(portfoliosQuery.data || []).map((p) => (
                   <option key={p._id} value={p._id}>{p.title}</option>
                 ))}
               </select>
-              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Design Title" className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white" />
-              <textarea required minLength={10} rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Design overview..." className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white" />
-              <select value={visibility} onChange={(e) => setVisibility(e.target.value as any)} className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white">
+              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Design Title" className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]" />
+              <textarea required minLength={10} rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Design overview..." className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]" />
+              <select value={visibility} onChange={(e) => setVisibility(e.target.value as any)} className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]">
                 <option value="free">Free (Public)</option>
                 <option value="paid">Paid (70% Creator Share / 30% Pagecraft)</option>
                 <option value="private">Private (Your Account Only)</option>
               </select>
               {visibility === 'paid' && (
-                <input type="number" min={49} value={priceInr} onChange={(e) => setPriceInr(Number(e.target.value))} placeholder="Price in INR" className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white" />
+                <input type="number" min={49} value={priceInr} onChange={(e) => setPriceInr(Number(e.target.value))} placeholder="Price in INR" className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]" />
               )}
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-semibold">Publish Design</button>
+              <button type="submit" className="w-full py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold">Publish Design</button>
             </form>
           </div>
         )}
 
         {/* Apply Design Modal */}
         {applyTarget && (
-          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-            <form onSubmit={handleApplyDesign} className="w-full max-w-md rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-4">
-              <div className="flex justify-between">
-                <h2 className="text-sm font-bold text-white">Clone "{applyTarget.title}"</h2>
-                <button type="button" onClick={() => setApplyTarget(null)} className="text-xs text-slate-400">Close</button>
+          <div className="fixed inset-0 z-50 bg-[#191A16]/55 backdrop-blur-sm flex items-center justify-center p-4">
+            <form onSubmit={handleApplyDesign} className="w-full max-w-md rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4 shadow-2xl">
+              <div className="flex justify-between items-center border-b border-[#E7E0D0] pb-2">
+                <h2 className="font-editorial text-2xl text-[#191A16]">Clone "{applyTarget.title}"</h2>
+                <button type="button" onClick={() => setApplyTarget(null)} className="text-xs text-[#4D4F40]">Close</button>
               </div>
-              <input required value={applySlug} onChange={(e) => setApplySlug(e.target.value)} placeholder="new-portfolio-slug" className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white font-mono" />
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-semibold">
+              <input required value={applySlug} onChange={(e) => setApplySlug(e.target.value)} placeholder="new-portfolio-slug" className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16] font-mono" />
+              <button type="submit" className="w-full py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold">
                 Create Independent Portfolio
               </button>
             </form>

@@ -23,8 +23,8 @@ export const LandingPage: React.FC = () => {
       gsap.utils.toArray<HTMLElement>('.pc-reveal').forEach((el) => {
         gsap.from(el, {
           opacity: 0,
-          y: 22,
-          duration: 0.7,
+          y: 20,
+          duration: 0.68,
           ease: 'power2.out',
           scrollTrigger: {
             trigger: el,
@@ -39,22 +39,39 @@ export const LandingPage: React.FC = () => {
   }, [reducedMotion]);
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-[#FFF8E8] text-[#191A16] overflow-x-clip">
-      <Navbar />
-      <main>
-        <Hero />
-        <Benefits />
-        <div className="pc-reveal">
-          <FeatureSections />
-        </div>
-        <div className="pc-reveal">
-          <Workflow />
-        </div>
-        <div className="pc-reveal">
-          <FinalCTA />
-        </div>
-      </main>
-      <Footer />
+    <div ref={rootRef} className="min-h-screen bg-[#FFF8E8] text-[#191A16] overflow-x-clip relative">
+      {/* Continuous subtle warm sunlit environmental ambiance continuing through lower sections */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 opacity-[0.18] bg-cover bg-no-repeat bg-[position:right_center]"
+        style={{ backgroundImage: "url('/assets/hero-environment.jpg')" }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(circle at 12% 38%, rgba(244,215,107,0.14), transparent 44%), radial-gradient(circle at 86% 68%, rgba(119,123,82,0.1), transparent 48%), linear-gradient(180deg, rgba(255,248,232,0.72) 0%, rgba(255,248,232,0.88) 45%, rgba(255,248,232,0.92) 100%)',
+        }}
+      />
+
+      <div className="relative z-10">
+        <Navbar />
+        <main>
+          <Hero />
+          <Benefits />
+          <div className="pc-reveal">
+            <FeatureSections />
+          </div>
+          <div className="pc-reveal">
+            <Workflow />
+          </div>
+          <div className="pc-reveal">
+            <FinalCTA />
+          </div>
+        </main>
+        <Footer />
+      </div>
       <VoiceAiAssistant />
     </div>
   );

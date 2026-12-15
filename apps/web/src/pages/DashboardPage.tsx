@@ -204,15 +204,17 @@ export const DashboardPage: React.FC = () => {
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">Portfolio Studio Dashboard</h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Workspace: <span className="text-slate-200 font-medium">{activeWorkspace?.name || 'Personal'}</span>
+            <h1 className="font-editorial text-3xl sm:text-4xl text-[#191A16] leading-tight">
+              Portfolio Studio Dashboard
+            </h1>
+            <p className="text-xs text-[#4D4F40] mt-1">
+              Workspace: <span className="text-[#191A16] font-semibold">{activeWorkspace?.name || 'Personal'}</span>
             </p>
           </div>
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0A0D10] text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold shadow-sm transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>New Portfolio</span>
@@ -220,7 +222,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-[#1E2630] pb-2">
+        <div className="flex items-center gap-2 border-b border-[#E7E0D0] pb-2.5 overflow-x-auto">
           {[
             { id: 'active', label: `Portfolios (${portfolios.length})` },
             { id: 'trash', label: 'Trash (7-Day)' },
@@ -230,10 +232,10 @@ export const DashboardPage: React.FC = () => {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id as any)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
                 tab === t.id
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#777B52] text-[#FFF8E8]'
+                  : 'text-[#4D4F40] hover:text-[#191A16] hover:bg-[#F5EFE0]'
               }`}
             >
               {t.label}
@@ -245,27 +247,27 @@ export const DashboardPage: React.FC = () => {
         {tab === 'active' && (
           <>
             {portfoliosQuery.isLoading ? (
-              <div className="py-16 flex items-center justify-center text-slate-400 text-sm gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" /> Loading portfolios...
+              <div className="py-16 flex items-center justify-center text-[#4D4F40] text-sm gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-[#777B52]" /> Loading portfolios...
               </div>
             ) : portfolios.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#28323E] bg-[#11161C]/60 p-12 text-center space-y-3">
-                <FolderOpen className="w-10 h-10 text-slate-500 mx-auto" />
-                <h2 className="text-base font-semibold text-white">No portfolios in this workspace yet</h2>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
+              <div className="rounded-3xl border border-dashed border-[#777B52]/40 bg-[#FFFDF7] p-12 text-center space-y-3 shadow-sm">
+                <FolderOpen className="w-10 h-10 text-[#777B52] mx-auto" />
+                <h2 className="font-editorial text-2xl text-[#191A16]">No portfolios in this workspace yet</h2>
+                <p className="text-xs text-[#4D4F40] max-w-md mx-auto">
                   Start from our starter canonical portfolio or clone a reusable design from the community marketplace.
                 </p>
-                <div className="flex items-center justify-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => setCreateOpen(true)}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-semibold"
+                    className="px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold"
                   >
                     Create Portfolio
                   </button>
                   <Link
                     to="/designs"
-                    className="px-4 py-2 rounded-xl border border-[#28323E] text-slate-200 text-xs font-medium"
+                    className="px-5 py-2.5 rounded-full border border-[#E7E0D0] bg-[#FFF8E8] hover:border-[#777B52] text-[#191A16] text-xs font-semibold"
                   >
                     Browse Reusable Designs
                   </Link>
@@ -276,31 +278,31 @@ export const DashboardPage: React.FC = () => {
                 {portfolios.map((item) => (
                   <div
                     key={item._id}
-                    className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-5 flex flex-col justify-between gap-4 hover:border-emerald-500/35 transition-colors"
+                    className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-5 flex flex-col justify-between gap-4 hover:border-[#777B52] hover:shadow-lg transition-all"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-semibold text-white truncate">{item.title}</h3>
+                        <h3 className="font-semibold text-[#191A16] truncate">{item.title}</h3>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                             item.isPublished
-                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                              : 'bg-slate-800 text-slate-400'
+                              ? 'bg-[#777B52] text-[#FFF8E8]'
+                              : 'bg-[#F5EFE0] text-[#4D4F40] border border-[#E7E0D0]'
                           }`}
                         >
                           {item.isPublished ? 'Published' : 'Draft'}
                         </span>
                       </div>
-                      <p className="text-xs font-mono text-slate-400 truncate">/{item.slug}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs font-mono text-[#777B52] truncate">/{item.slug}</p>
+                      <p className="text-[11px] text-[#4D4F40]">
                         {item.pages?.length || 1} page(s) • Updated {new Date(item.updatedAt).toLocaleDateString()}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#1E2630]">
+                    <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#E7E0D0]">
                       <Link
                         to={`/editor/${item._id}`}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-medium"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>Open Editor</span>
@@ -309,7 +311,7 @@ export const DashboardPage: React.FC = () => {
                         <Link
                           to={`/p/${item.slug}`}
                           title="View live published site"
-                          className="p-2 rounded-lg border border-[#242D38] text-slate-300 hover:text-white"
+                          className="p-2 rounded-full border border-[#E7E0D0] bg-[#FFF8E8] text-[#191A16] hover:border-[#777B52]"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </Link>
@@ -317,7 +319,7 @@ export const DashboardPage: React.FC = () => {
                       <Link
                         to={`/analytics/${item._id}`}
                         title="Analytics"
-                        className="p-2 rounded-lg border border-[#242D38] text-slate-300 hover:text-white"
+                        className="p-2 rounded-full border border-[#E7E0D0] bg-[#FFF8E8] text-[#191A16] hover:border-[#777B52]"
                       >
                         <BarChart3 className="w-3.5 h-3.5" />
                       </Link>
@@ -325,7 +327,7 @@ export const DashboardPage: React.FC = () => {
                         type="button"
                         onClick={() => handleDuplicate(item)}
                         title="Duplicate portfolio"
-                        className="p-2 rounded-lg border border-[#242D38] text-slate-300 hover:text-emerald-300"
+                        className="p-2 rounded-full border border-[#E7E0D0] bg-[#FFF8E8] text-[#4D4F40] hover:text-[#191A16] hover:border-[#777B52]"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -333,7 +335,7 @@ export const DashboardPage: React.FC = () => {
                         type="button"
                         onClick={() => handleDeleteToTrash(item)}
                         title="Move to 7-day Trash"
-                        className="p-2 rounded-lg border border-[#242D38] text-slate-300 hover:text-rose-400"
+                        className="p-2 rounded-full border border-[#E7E0D0] bg-[#FFF8E8] text-[#4D4F40] hover:text-rose-700 hover:border-rose-300"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -349,18 +351,18 @@ export const DashboardPage: React.FC = () => {
         {tab === 'trash' && (
           <div className="space-y-3">
             {trashItems.length === 0 ? (
-              <div className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-10 text-center text-xs text-slate-400">
+              <div className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-10 text-center text-xs text-[#4D4F40]">
                 Trash is empty. Deleted portfolios remain recoverable here for 7 days before expiring automatically.
               </div>
             ) : (
               trashItems.map((entry) => (
                 <div
                   key={entry._id}
-                  className="rounded-xl border border-[#1E2630] bg-[#11161C] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div>
-                    <h3 className="text-sm font-semibold text-white">{entry.title}</h3>
-                    <p className="text-xs text-slate-400 font-mono">
+                    <h3 className="text-sm font-semibold text-[#191A16]">{entry.title}</h3>
+                    <p className="text-xs text-[#4D4F40] font-mono">
                       Original slug: /{entry.originalSlug} • Expires {new Date(entry.expiresAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -368,7 +370,7 @@ export const DashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleRestoreTrash(entry)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium"
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#777B52] text-[#FFF8E8] text-xs font-semibold"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Restore</span>
@@ -376,7 +378,7 @@ export const DashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handlePermanentDelete(entry)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-500/30 text-rose-300 text-xs font-medium"
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete Permanently</span>
@@ -391,9 +393,9 @@ export const DashboardPage: React.FC = () => {
         {/* Workspace Team Tab */}
         {tab === 'team' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-4">
-              <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                <Users className="w-4 h-4 text-emerald-400" />
+            <div className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4">
+              <div className="flex items-center gap-2 text-[#191A16] font-semibold text-sm">
+                <Users className="w-4 h-4 text-[#777B52]" />
                 <span>Invite Collaborator</span>
               </div>
               <form onSubmit={handleInviteMember} className="space-y-3">
@@ -403,13 +405,13 @@ export const DashboardPage: React.FC = () => {
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="collaborator@domain.com (existing Pagecraft account)"
-                  className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3.5 py-2.5 text-xs text-[#191A16]"
                 />
                 <div className="flex gap-2">
                   <select
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value as 'editor' | 'viewer')}
-                    className="rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-slate-200"
+                    className="rounded-xl border border-[#E7E0D0] bg-[#FFF8E8] px-3 py-2 text-xs text-[#191A16]"
                   >
                     <option value="editor">Editor (Edit & Publish)</option>
                     <option value="viewer">Viewer (Read Only)</option>
@@ -417,7 +419,7 @@ export const DashboardPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={inviting}
-                    className="flex-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0A0D10] text-xs font-semibold py-2"
+                    className="flex-1 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold py-2"
                   >
                     {inviting ? 'Inviting...' : 'Add Member'}
                   </button>
@@ -425,16 +427,16 @@ export const DashboardPage: React.FC = () => {
               </form>
             </div>
 
-            <div className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-3">
-              <h3 className="text-sm font-semibold text-white">Workspace Members</h3>
+            <div className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-3">
+              <h3 className="text-sm font-semibold text-[#191A16]">Workspace Members</h3>
               <div className="space-y-2">
                 {(activeWorkspace?.members || []).map((m: any, i: number) => (
                   <div
                     key={m.userId || i}
-                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0A0D10] border border-[#1E2630] text-xs"
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#FFF8E8] border border-[#E7E0D0] text-xs"
                   >
-                    <span className="font-mono text-slate-300 truncate">{String(m.userId)}</span>
-                    <span className="uppercase text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-emerald-300">
+                    <span className="font-mono text-[#191A16] truncate">{String(m.userId)}</span>
+                    <span className="uppercase text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#777B52] text-[#FFF8E8]">
                       {m.role}
                     </span>
                   </div>
@@ -446,14 +448,14 @@ export const DashboardPage: React.FC = () => {
 
         {/* Create Portfolio Modal */}
         {createOpen && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-md rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-5 shadow-2xl">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-white">Create Portfolio</h2>
+          <div className="fixed inset-0 z-50 bg-[#191A16]/55 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-md rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-[#E7E0D0] pb-3">
+                <h2 className="font-editorial text-2xl text-[#191A16]">Create Portfolio</h2>
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="text-xs text-slate-400 hover:text-white"
+                  className="text-xs text-[#4D4F40] hover:text-[#191A16] font-medium"
                 >
                   Close
                 </button>
@@ -461,7 +463,7 @@ export const DashboardPage: React.FC = () => {
 
               <form onSubmit={handleCreate} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-300">Portfolio Title</label>
+                  <label className="block text-xs font-semibold text-[#191A16]">Portfolio Title</label>
                   <input
                     type="text"
                     required
@@ -471,28 +473,28 @@ export const DashboardPage: React.FC = () => {
                       if (!slugInput) setSlugInput(normalizeSlug(e.target.value));
                     }}
                     placeholder="Alex Morgan — Principal Engineer"
-                    className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3.5 py-2.5 text-sm text-[#191A16]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-300">Public URL Slug</label>
+                  <label className="block text-xs font-semibold text-[#191A16]">Public URL Slug</label>
                   <input
                     type="text"
                     required
                     value={slugInput}
                     onChange={(e) => setSlugInput(e.target.value.toLowerCase())}
                     placeholder="alex-morgan"
-                    className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-sm text-white font-mono"
+                    className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3.5 py-2.5 text-sm text-[#191A16] font-mono"
                   />
                   {slugCheck.checking ? (
-                    <p className="text-[11px] text-slate-400">Checking slug availability...</p>
+                    <p className="text-[11px] text-[#4D4F40]">Checking slug availability...</p>
                   ) : slugCheck.available === true ? (
-                    <p className="text-[11px] text-emerald-400 flex items-center gap-1">
+                    <p className="text-[11px] text-[#777B52] font-semibold flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> Available on pagecraft.app/{normalizeSlug(slugInput)}
                     </p>
                   ) : slugCheck.available === false ? (
-                    <p className="text-[11px] text-rose-400 flex items-center gap-1">
+                    <p className="text-[11px] text-rose-700 flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" /> {slugCheck.message}
                     </p>
                   ) : null}
@@ -501,7 +503,7 @@ export const DashboardPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={creating || slugCheck.available === false}
-                  className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#0A0D10] font-semibold py-2.5 text-sm"
+                  className="w-full rounded-full bg-[#F4D76B] hover:bg-[#EED05B] disabled:opacity-50 text-[#191A16] font-semibold py-2.5 text-sm shadow-sm"
                 >
                   {creating ? 'Creating...' : 'Create Portfolio'}
                 </button>

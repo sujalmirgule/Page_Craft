@@ -99,13 +99,13 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
   };
 
   const inputClass =
-    'w-full rounded-lg border border-[#242D38] bg-[#0A0D10] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none';
-  const labelClass = 'block text-[11px] font-medium text-slate-400 mb-1';
+    'w-full rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/60 px-2.5 py-1.5 text-xs text-[#191A16] placeholder:text-[#8E8B7A] focus:border-[#777B52] focus:bg-[#FFFDF7] focus:outline-none transition-colors';
+  const labelClass = 'block text-[11px] font-medium text-[#615F52] mb-1';
 
   const renderContentEditor = () => {
     if (!block) {
       return (
-        <div className="p-4 text-xs text-slate-400 text-center space-y-2">
+        <div className="p-4 text-xs text-[#615F52] text-center space-y-2">
           <p>Select a block on the canvas to edit its fields, or switch to Theme Studio.</p>
         </div>
       );
@@ -134,7 +134,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <label className={labelClass}>Avatar URL</label>
               <div className="flex gap-1.5">
                 <input className={inputClass} value={c.avatarUrl || ''} onChange={(e) => updateContent({ avatarUrl: e.target.value })} placeholder="https://..." />
-                <label className="px-2 py-1.5 rounded-lg border border-[#242D38] bg-[#161C24] text-xs text-slate-200 cursor-pointer flex items-center gap-1 shrink-0">
+                <label className="px-2 py-1.5 rounded-lg border border-[#E7E0D0] bg-[#F5EFE0] hover:bg-[#EFE7D4] text-xs text-[#191A16] cursor-pointer flex items-center gap-1 shrink-0 transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   <input
                     type="file"
@@ -222,9 +222,9 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                 <option value="compact">Compact</option>
               </select>
             </div>
-            <div className="space-y-2 pt-2 border-t border-[#1E2630]">
+            <div className="space-y-2 pt-2 border-t border-[#E7E0D0]">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-300">Projects ({c.projectsList?.length || 0})</span>
+                <span className="text-[11px] font-semibold text-[#3D3C34]">Projects ({c.projectsList?.length || 0})</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -233,13 +233,13 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                       { id: `proj-${Date.now().toString(36)}`, title: 'New Project', description: 'Project summary', tags: ['TypeScript'] },
                     ])
                   }
-                  className="text-[11px] text-emerald-400 flex items-center gap-1"
+                  className="text-[11px] text-[#777B52] hover:text-[#565A38] font-medium flex items-center gap-1"
                 >
                   <Plus className="w-3 h-3" /> Add
                 </button>
               </div>
               {(c.projectsList || []).map((proj: any, idx: number) => (
-                <div key={proj.id || idx} className="p-2.5 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-2">
+                <div key={proj.id || idx} className="p-2.5 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-2">
                   <div className="flex justify-between gap-2">
                     <input
                       className={inputClass}
@@ -253,7 +253,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                     <button
                       type="button"
                       onClick={() => updateListField('projectsList', c.projectsList.filter((_: any, i: number) => i !== idx))}
-                      className="text-rose-400 p-1"
+                      className="text-rose-700 hover:text-rose-800 p-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -292,7 +292,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <input className={inputClass} value={c.title || ''} onChange={(e) => updateContent({ title: e.target.value })} />
             </div>
             {(c.categories || []).map((cat: any, idx: number) => (
-              <div key={idx} className="p-2.5 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-2">
+              <div key={idx} className="p-2.5 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-2">
                 <div className="flex justify-between gap-2">
                   <input
                     className={inputClass}
@@ -303,7 +303,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                       updateListField('categories', next);
                     }}
                   />
-                  <button type="button" onClick={() => updateListField('categories', c.categories.filter((_: any, i: number) => i !== idx))} className="text-rose-400 p-1">
+                  <button type="button" onClick={() => updateListField('categories', c.categories.filter((_: any, i: number) => i !== idx))} className="text-rose-700 hover:text-rose-800 p-1">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -321,7 +321,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
             <button
               type="button"
               onClick={() => updateListField('categories', [...(c.categories || []), { categoryName: 'Tools', skillsList: ['Docker'] }])}
-              className="text-xs text-emerald-400 flex items-center gap-1"
+              className="text-xs text-[#777B52] hover:text-[#565A38] font-medium flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> Add Skill Group
             </button>
@@ -336,7 +336,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <input className={inputClass} value={c.title || ''} onChange={(e) => updateContent({ title: e.target.value })} />
             </div>
             {(c.timeline || []).map((exp: any, idx: number) => (
-              <div key={idx} className="p-2.5 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-1.5">
+              <div key={idx} className="p-2.5 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-1.5">
                 <div className="flex justify-between gap-2">
                   <input
                     className={inputClass}
@@ -348,7 +348,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                       updateListField('timeline', next);
                     }}
                   />
-                  <button type="button" onClick={() => updateListField('timeline', c.timeline.filter((_: any, i: number) => i !== idx))} className="text-rose-400 p-1">
+                  <button type="button" onClick={() => updateListField('timeline', c.timeline.filter((_: any, i: number) => i !== idx))} className="text-rose-700 hover:text-rose-800 p-1">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -405,7 +405,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                   { role: 'Software Engineer', company: 'Company', startDate: '2024-01', endDate: 'Present', isCurrent: true, achievements: ['Built core features'] },
                 ])
               }
-              className="text-xs text-emerald-400 flex items-center gap-1"
+              className="text-xs text-[#777B52] hover:text-[#565A38] font-medium flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> Add Role
             </button>
@@ -431,7 +431,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <label className={labelClass}>Location</label>
               <input className={inputClass} value={c.location || ''} onChange={(e) => updateContent({ location: e.target.value })} />
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-300">
+            <label className="flex items-center gap-2 text-xs text-[#3D3C34]">
               <input type="checkbox" checked={Boolean(c.showContactForm)} onChange={(e) => updateContent({ showContactForm: e.target.checked })} />
               <span>Display contact form</span>
             </label>
@@ -446,7 +446,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <input className={inputClass} value={c.title || ''} onChange={(e) => updateContent({ title: e.target.value })} />
             </div>
             {(c.entries || []).map((edu: any, idx: number) => (
-              <div key={edu.id || idx} className="p-2.5 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-1.5">
+              <div key={edu.id || idx} className="p-2.5 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-1.5">
                 <input
                   className={inputClass}
                   placeholder="Institution"
@@ -477,7 +477,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                   { id: `edu-${Date.now().toString(36)}`, institution: 'University', degree: 'B.S. Computer Science', startDate: '2020', endDate: '2024', highlights: [] },
                 ])
               }
-              className="text-xs text-emerald-400 flex items-center gap-1"
+              className="text-xs text-[#777B52] hover:text-[#565A38] font-medium flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> Add Education
             </button>
@@ -492,7 +492,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <input className={inputClass} value={c.title || ''} onChange={(e) => updateContent({ title: e.target.value })} />
             </div>
             {(c.items || []).map((cert: any, idx: number) => (
-              <div key={cert.id || idx} className="p-2 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-1.5">
+              <div key={cert.id || idx} className="p-2 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-1.5">
                 <input
                   className={inputClass}
                   value={cert.name}
@@ -524,7 +524,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <input className={inputClass} value={c.title || ''} onChange={(e) => updateContent({ title: e.target.value })} />
             </div>
             {(c.servicesList || []).map((srv: any, idx: number) => (
-              <div key={srv.id || idx} className="p-2 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-1.5">
+              <div key={srv.id || idx} className="p-2 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-1.5">
                 <input
                   className={inputClass}
                   value={srv.name}
@@ -557,7 +557,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <input className={inputClass} value={c.title || ''} onChange={(e) => updateContent({ title: e.target.value })} />
             </div>
             {(c.items || []).map((t: any, idx: number) => (
-              <div key={t.id || idx} className="p-2 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-1.5">
+              <div key={t.id || idx} className="p-2 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-1.5">
                 <input
                   className={inputClass}
                   value={t.authorName}
@@ -629,7 +629,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                 <option value={4}>4 Columns</option>
               </select>
             </div>
-            <label className="w-full py-2 rounded-lg border border-dashed border-emerald-500/40 bg-emerald-950/15 text-emerald-300 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <label className="w-full py-2.5 rounded-xl border border-dashed border-[#777B52]/50 bg-[#F5EFE0] hover:bg-[#EFE7D4] text-[#565A38] font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
               <Upload className="w-3.5 h-3.5" />
               <span>{uploadingMedia ? 'Uploading...' : 'Upload Image to Cloudinary'}</span>
               <input
@@ -651,7 +651,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               />
             </label>
             {(c.images || []).map((img: any, idx: number) => (
-              <div key={img.id || idx} className="p-2 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-1">
+              <div key={img.id || idx} className="p-2 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-1">
                 <div className="flex justify-between gap-1.5">
                   <input
                     className={inputClass}
@@ -662,7 +662,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                       updateListField('images', next);
                     }}
                   />
-                  <button type="button" onClick={() => updateListField('images', c.images.filter((_: any, i: number) => i !== idx))} className="text-rose-400 p-1">
+                  <button type="button" onClick={() => updateListField('images', c.images.filter((_: any, i: number) => i !== idx))} className="text-rose-700 hover:text-rose-800 p-1">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -689,7 +689,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <input className={inputClass} value={c.title || ''} onChange={(e) => updateContent({ title: e.target.value })} />
             </div>
             {(c.items || []).map((ach: any, idx: number) => (
-              <div key={ach.id || idx} className="p-2 rounded-lg border border-[#1E2630] bg-[#0A0D10] space-y-1">
+              <div key={ach.id || idx} className="p-2 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 space-y-1">
                 <input
                   className={inputClass}
                   value={ach.title}
@@ -736,7 +736,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
   return (
     <div className="flex flex-col h-full">
       {/* Sub-tabs */}
-      <div className="grid grid-cols-3 border-b border-[#1E2630] p-1.5 gap-1">
+      <div className="grid grid-cols-3 border-b border-[#E7E0D0] bg-[#F5EFE0]/60 p-1.5 gap-1">
         {[
           { id: 'content', label: 'Block', icon: Box },
           { id: 'style', label: 'Responsive', icon: Sliders },
@@ -748,10 +748,10 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               key={t.id}
               type="button"
               onClick={() => setInspectorTab(t.id as any)}
-              className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium ${
+              className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
                 inspectorTab === t.id
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#191A16] text-[#FFF8E8] shadow-xs'
+                  : 'text-[#615F52] hover:text-[#191A16]'
               }`}
             >
               <Icon className="w-3 h-3" />
@@ -767,19 +767,19 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
         {inspectorTab === 'style' && block && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-300">Block Visibility</span>
+              <span className="text-xs font-medium text-[#191A16]">Block Visibility</span>
               <button
                 type="button"
                 onClick={() => onUpdateBlock({ hidden: !block.hidden })}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#242D38] text-xs text-slate-200"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8] text-xs font-medium text-[#191A16]"
               >
-                {block.hidden ? <EyeOff className="w-3.5 h-3.5 text-rose-400" /> : <Eye className="w-3.5 h-3.5 text-emerald-400" />}
+                {block.hidden ? <EyeOff className="w-3.5 h-3.5 text-rose-700" /> : <Eye className="w-3.5 h-3.5 text-[#777B52]" />}
                 <span>{block.hidden ? 'Hidden' : 'Visible'}</span>
               </button>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-[#1E2630]">
-              <p className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+            <div className="space-y-2 pt-2 border-t border-[#E7E0D0]">
+              <p className="text-[11px] font-semibold text-[#3D3C34] uppercase tracking-wider">
                 {breakpoint} Padding Overrides
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -828,14 +828,14 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-[#1E2630]">
-              <p className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+            <div className="space-y-2 pt-2 border-t border-[#E7E0D0]">
+              <p className="text-[11px] font-semibold text-[#3D3C34] uppercase tracking-wider">
                 Device Visibility
               </p>
               {(['desktop', 'tablet', 'mobile'] as BreakpointKey[]).map((bp) => {
                 const isVis = block.visibility?.[bp] !== false;
                 return (
-                  <label key={bp} className="flex items-center justify-between text-xs text-slate-300 capitalize">
+                  <label key={bp} className="flex items-center justify-between text-xs text-[#3D3C34] capitalize">
                     <span>Show on {bp}</span>
                     <input
                       type="checkbox"
@@ -854,8 +854,8 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               })}
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-[#1E2630]">
-              <p className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+            <div className="space-y-2 pt-2 border-t border-[#E7E0D0]">
+              <p className="text-[11px] font-semibold text-[#3D3C34] uppercase tracking-wider">
                 Block Styles
               </p>
               <div>
@@ -886,14 +886,14 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                     key={preset.id}
                     type="button"
                     onClick={() => onUpdateTheme(resolveThemeConfig(theme, { presetId: preset.id }))}
-                    className="w-full text-left p-2.5 rounded-lg border border-[#1E2630] bg-[#0A0D10] hover:border-emerald-500/40 transition-colors flex items-center justify-between"
+                    className="w-full text-left p-2.5 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/70 hover:border-[#777B52] hover:bg-[#F5EFE0] transition-colors flex items-center justify-between"
                   >
                     <div>
-                      <p className="text-xs font-semibold text-white">{preset.name}</p>
-                      <p className="text-[10px] text-slate-400">{preset.description}</p>
+                      <p className="text-xs font-semibold text-[#191A16]">{preset.name}</p>
+                      <p className="text-[10px] text-[#615F52]">{preset.description}</p>
                     </div>
                     <span
-                      className="w-4 h-4 rounded-full shrink-0 border border-white/20"
+                      className="w-4 h-4 rounded-full shrink-0 border border-[#191A16]/15"
                       style={{ backgroundColor: preset.theme.colorPalette.primary }}
                     />
                   </button>
@@ -901,7 +901,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 border-t border-[#1E2630] space-y-2">
+            <div className="pt-2 border-t border-[#E7E0D0] space-y-2">
               <label className={labelClass}>Font Pairing</label>
               <select
                 className={inputClass}
@@ -916,11 +916,11 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               </select>
             </div>
 
-            <div className="pt-2 border-t border-[#1E2630] space-y-2">
+            <div className="pt-2 border-t border-[#E7E0D0] space-y-2">
               <label className={labelClass}>Palette Tokens</label>
               {(['primary', 'background', 'surface', 'text'] as const).map((tokenKey) => (
                 <div key={tokenKey} className="flex items-center justify-between gap-2 text-xs">
-                  <span className="capitalize text-slate-300">{tokenKey}</span>
+                  <span className="capitalize text-[#3D3C34]">{tokenKey}</span>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
@@ -934,7 +934,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                       }
                       className="w-7 h-7 rounded border-0 bg-transparent cursor-pointer"
                     />
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-[#615F52]">
                       {theme.colorPalette[tokenKey]}
                     </span>
                   </div>

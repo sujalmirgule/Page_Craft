@@ -49,32 +49,32 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-2xl backdrop-blur-md transition-all ${
+            className={`pointer-events-auto flex items-start gap-3 rounded-2xl border p-3.5 shadow-xl backdrop-blur-md transition-all ${
               toast.kind === 'error'
-                ? 'bg-[#1a1014]/95 border-rose-500/40 text-rose-100'
+                ? 'bg-[#FFF5F5] border-rose-300 text-rose-950'
                 : toast.kind === 'success'
-                  ? 'bg-[#0c1a16]/95 border-emerald-500/40 text-emerald-100'
-                  : 'bg-[#11161C]/95 border-slate-700 text-slate-100'
+                  ? 'bg-[#FFFDF7] border-[#777B52] text-[#191A16]'
+                  : 'bg-[#FFFDF7] border-[#E7E0D0] text-[#191A16]'
             }`}
           >
             {toast.kind === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-[#777B52] shrink-0 mt-0.5" />
             ) : toast.kind === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             ) : (
-              <Info className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-[#777B52] shrink-0 mt-0.5" />
             )}
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold">{toast.title}</p>
               {toast.message && (
-                <p className="text-xs opacity-80 mt-0.5 break-words">{toast.message}</p>
+                <p className="text-xs text-[#4D4F40] mt-0.5 break-words">{toast.message}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="opacity-60 hover:opacity-100 p-0.5"
+              className="opacity-60 hover:opacity-100 p-0.5 text-[#191A16]"
             >
               <X className="w-3.5 h-3.5" />
             </button>

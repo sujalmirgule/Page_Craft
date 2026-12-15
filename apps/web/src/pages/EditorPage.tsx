@@ -93,15 +93,15 @@ const DraggableLibraryBlock: React.FC<{
       {...attributes}
       {...listeners}
       data-testid={`library-block-${def.type}`}
-      className={`w-full text-left p-2.5 rounded-xl border border-[#1E2630] bg-[#11161C] hover:border-emerald-500/45 transition-colors flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing ${
-        isDragging ? 'opacity-45 ring-1 ring-emerald-400' : ''
+      className={`w-full text-left p-2.5 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/70 hover:border-[#777B52] hover:bg-[#F5EFE0] transition-colors flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing ${
+        isDragging ? 'opacity-45 ring-1 ring-[#777B52]' : ''
       }`}
     >
       <div className="min-w-0 flex items-center gap-2">
-        <GripVertical className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+        <GripVertical className="w-3.5 h-3.5 text-[#8E8B7A] shrink-0" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-white truncate">{def.label}</p>
-          <p className="text-[10px] text-slate-400 truncate">{def.description}</p>
+          <p className="text-xs font-semibold text-[#191A16] truncate">{def.label}</p>
+          <p className="text-[10px] text-[#615F52] truncate">{def.description}</p>
         </div>
       </div>
       <button
@@ -113,7 +113,7 @@ const DraggableLibraryBlock: React.FC<{
         }}
         title={`Add ${def.label} block`}
         aria-label={`Add ${def.label} block`}
-        className="p-1 rounded-lg hover:bg-emerald-500/15 text-emerald-400 shrink-0"
+        className="p-1.5 rounded-lg hover:bg-[#F4D76B]/50 text-[#565A38] shrink-0 transition-colors"
       >
         <Plus className="w-3.5 h-3.5" />
       </button>
@@ -137,8 +137,8 @@ const CanvasDropSlot: React.FC<{
       className={`transition-all rounded-lg border border-dashed ${
         active
           ? isOver
-            ? 'h-8 border-emerald-400 bg-emerald-500/15 flex items-center justify-center text-[11px] text-emerald-300 font-medium'
-            : 'h-3 border-emerald-500/35 bg-emerald-500/5'
+            ? 'h-8 border-[#777B52] bg-[#F4D76B]/25 flex items-center justify-center text-[11px] text-[#191A16] font-semibold'
+            : 'h-3 border-[#777B52]/40 bg-[#F4D76B]/10'
           : 'h-0 border-transparent overflow-hidden pointer-events-none'
       }`}
     >
@@ -225,13 +225,13 @@ const SortableCanvasBlock: React.FC<{
       }}
       className={`group relative rounded-xl transition-all ${
         selected
-          ? 'ring-2 ring-emerald-400 shadow-lg'
-          : 'hover:ring-1 hover:ring-slate-500/60'
+          ? 'ring-2 ring-[#777B52] shadow-editorial'
+          : 'hover:ring-1 hover:ring-[#777B52]/50'
       }`}
     >
       <div
-        className={`flex items-center justify-between px-3 py-1.5 text-[11px] rounded-t-xl border-b border-slate-800/70 bg-[#11161C]/95 text-slate-300 ${
-          selected ? 'opacity-100' : 'opacity-70 group-hover:opacity-100 focus-within:opacity-100'
+        className={`flex items-center justify-between px-3 py-1.5 text-[11px] rounded-t-xl border-b border-[#2C2D27] bg-[#191A16]/95 text-[#EFE7D4] ${
+          selected ? 'opacity-100' : 'opacity-80 group-hover:opacity-100 focus-within:opacity-100'
         } transition-opacity`}
       >
         <div className="flex items-center gap-2">
@@ -240,15 +240,15 @@ const SortableCanvasBlock: React.FC<{
             {...attributes}
             {...listeners}
             aria-label="Drag to reorder block"
-            className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-white p-0.5"
+            className="cursor-grab active:cursor-grabbing text-[#C8C2B0] hover:text-white p-0.5"
           >
             <GripVertical className="w-3.5 h-3.5" />
           </button>
-          <span className="font-mono uppercase text-[10px] text-emerald-400 font-semibold">
+          <span className="font-mono uppercase text-[10px] text-[#F4D76B] font-semibold tracking-wider">
             {block.type}
           </span>
           {block.hidden && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F4D76B]/20 text-[#F4D76B]">
               Hidden
             </span>
           )}
@@ -262,7 +262,7 @@ const SortableCanvasBlock: React.FC<{
             }}
             title="Inline quick edit"
             aria-label="Inline edit block"
-            className="p-1 hover:text-emerald-300"
+            className="p-1 hover:text-[#F4D76B]"
           >
             <Edit3 className="w-3 h-3" />
           </button>
@@ -292,18 +292,18 @@ const SortableCanvasBlock: React.FC<{
           >
             <ArrowDown className="w-3 h-3" />
           </button>
-          <button type="button" onClick={onCopy} title="Copy block" className="p-1 hover:text-emerald-300">
+          <button type="button" onClick={onCopy} title="Copy block" className="p-1 hover:text-[#F4D76B]">
             <Copy className="w-3 h-3" />
           </button>
           {hasClipboard && (
-            <button type="button" onClick={onPasteBelow} title="Paste copied block" className="p-1 hover:text-emerald-300">
+            <button type="button" onClick={onPasteBelow} title="Paste copied block" className="p-1 hover:text-[#F4D76B]">
               <ClipboardPaste className="w-3 h-3" />
             </button>
           )}
           <button type="button" onClick={onToggleHidden} title="Toggle visibility" className="p-1 hover:text-white">
             {block.hidden ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
           </button>
-          <button type="button" onClick={onDelete} title="Delete block" aria-label="Delete block" className="p-1 hover:text-rose-400">
+          <button type="button" onClick={onDelete} title="Delete block" aria-label="Delete block" className="p-1 hover:text-rose-300">
             <Trash2 className="w-3 h-3" />
           </button>
         </div>
@@ -312,14 +312,14 @@ const SortableCanvasBlock: React.FC<{
       {inlineEditing && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="bg-[#0E141B] border-b border-emerald-500/30 p-3 flex flex-wrap items-center gap-2 text-xs"
+          className="bg-[#FFFDF7] border-b border-[#E7E0D0] p-3 flex flex-wrap items-center gap-2 text-xs text-[#191A16]"
         >
           <input
             aria-label={`Inline edit ${primaryField}`}
             value={draftPrimary}
             onChange={(e) => setDraftPrimary(e.target.value)}
             placeholder={primaryField}
-            className="flex-1 min-w-[140px] rounded-lg border border-[#242D38] bg-[#0A0D10] px-2.5 py-1.5 text-white"
+            className="flex-1 min-w-[140px] rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 px-2.5 py-1.5 text-[#191A16] focus:border-[#777B52] focus:outline-none"
           />
           {secondaryField && (
             <input
@@ -327,13 +327,13 @@ const SortableCanvasBlock: React.FC<{
               value={draftSecondary}
               onChange={(e) => setDraftSecondary(e.target.value)}
               placeholder={secondaryField}
-              className="flex-1 min-w-[160px] rounded-lg border border-[#242D38] bg-[#0A0D10] px-2.5 py-1.5 text-white"
+              className="flex-1 min-w-[160px] rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 px-2.5 py-1.5 text-[#191A16] focus:border-[#777B52] focus:outline-none"
             />
           )}
           <button
             type="button"
             onClick={commitInline}
-            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-[#0A0D10] font-semibold inline-flex items-center gap-1"
+            className="px-3 py-1.5 rounded-lg bg-[#F4D76B] hover:bg-[#e8ca5c] text-[#191A16] font-semibold inline-flex items-center gap-1"
           >
             <Check className="w-3.5 h-3.5" />
             Apply
@@ -341,7 +341,7 @@ const SortableCanvasBlock: React.FC<{
           <button
             type="button"
             onClick={() => setInlineEditing(false)}
-            className="p-1.5 rounded-lg border border-[#242D38] text-slate-400 hover:text-white"
+            className="p-1.5 rounded-lg border border-[#E7E0D0] text-[#615F52] hover:text-[#191A16]"
             aria-label="Cancel inline edit"
           >
             <X className="w-3.5 h-3.5" />
@@ -870,9 +870,9 @@ export const EditorPage: React.FC = () => {
 
   if (loadingInitial || !portfolio) {
     return (
-      <div className="min-h-screen bg-[#0A0D10] flex items-center justify-center text-slate-300 text-sm gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-        <span>Loading Pagecraft Studio...</span>
+      <div className="min-h-screen bg-[#FFF8E8] flex items-center justify-center text-[#191A16] text-sm gap-2.5">
+        <Loader2 className="w-4 h-4 animate-spin text-[#777B52]" />
+        <span className="font-medium">Loading Pagecraft Studio...</span>
       </div>
     );
   }
@@ -884,13 +884,13 @@ export const EditorPage: React.FC = () => {
       : `${BREAKPOINT_CONFIG[breakpoint].previewWidthPx}px`;
 
   return (
-    <div className="h-screen bg-[#0A0D10] text-slate-100 flex flex-col overflow-hidden">
+    <div className="h-screen bg-[#F5EFE0] text-[#191A16] flex flex-col overflow-hidden">
       {/* Studio Top Toolbar (Tablet & Desktop Accessible NFR-06) */}
-      <header className="min-h-14 border-b border-[#1E2630] bg-[#0D1117] px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <header className="min-h-14 border-b border-[#E7E0D0] bg-[#FFFDF7] px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <Link
             to="/dashboard"
-            className="p-2 rounded-lg border border-[#1E2630] hover:border-slate-500 text-slate-300"
+            className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[#191A16] transition-colors"
             title="Back to Dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -898,7 +898,7 @@ export const EditorPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowLeftDrawer((v) => !v)}
-            className="lg:hidden p-2 rounded-lg border border-[#1E2630] text-slate-300"
+            className="lg:hidden p-2 rounded-lg border border-[#E7E0D0] text-[#191A16]"
             aria-label="Toggle blocks and pages panel"
           >
             <PanelLeft className="w-4 h-4" />
@@ -907,17 +907,17 @@ export const EditorPage: React.FC = () => {
             aria-label="Portfolio title"
             value={portfolio.title}
             onChange={(e) => useEditorStore.getState().updateSeoAndTitle({ title: e.target.value })}
-            className="bg-transparent border border-transparent hover:border-[#1E2630] focus:border-emerald-500 rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-white w-36 sm:w-48 focus:outline-none"
+            className="bg-transparent border border-transparent hover:border-[#E7E0D0] focus:border-[#777B52] focus:bg-[#FFF8E8]/60 rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-[#191A16] w-36 sm:w-48 focus:outline-none"
           />
           <span
-            className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+            className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
               saveStatus === 'saving'
-                ? 'bg-amber-500/15 text-amber-300'
+                ? 'bg-[#F4D76B]/30 text-[#665109]'
                 : saveStatus === 'error'
-                  ? 'bg-rose-500/15 text-rose-300'
+                  ? 'bg-rose-100 text-rose-800 border border-rose-200'
                   : saveStatus === 'dirty'
-                    ? 'bg-slate-800 text-slate-300'
-                    : 'bg-emerald-500/15 text-emerald-300'
+                    ? 'bg-[#E7E0D0] text-[#3D3C34]'
+                    : 'bg-[#777B52]/15 text-[#565A38]'
             }`}
           >
             {saveStatus === 'saving' && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -936,7 +936,7 @@ export const EditorPage: React.FC = () => {
         </div>
 
         {/* Center Responsive Breakpoint Toggle */}
-        <div className="flex items-center gap-1 bg-[#0A0D10] border border-[#1E2630] rounded-lg p-1 shrink-0">
+        <div className="flex items-center gap-1 bg-[#F5EFE0] border border-[#E7E0D0] rounded-lg p-1 shrink-0">
           {[
             { id: 'desktop', icon: Monitor, label: 'Desktop' },
             { id: 'tablet', icon: Tablet, label: 'Tablet' },
@@ -949,10 +949,10 @@ export const EditorPage: React.FC = () => {
                 type="button"
                 onClick={() => setBreakpoint(b.id as BreakpointKey)}
                 title={`${b.label} viewport`}
-                className={`p-1.5 rounded-md text-xs ${
+                className={`p-1.5 rounded-md text-xs transition-colors ${
                   breakpoint === b.id
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#191A16] text-[#FFF8E8] shadow-xs'
+                    : 'text-[#615F52] hover:text-[#191A16]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -963,44 +963,44 @@ export const EditorPage: React.FC = () => {
 
         {/* Right Studio Controls */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="hidden md:flex items-center gap-1 px-2 py-1 rounded-lg border border-[#1E2630] text-[11px] text-slate-300">
-            <Users className={`w-3.5 h-3.5 ${realtimeConnected ? 'text-emerald-400' : 'text-slate-500'}`} />
+          <div className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/60 text-[11px] text-[#3D3C34] font-medium">
+            <Users className={`w-3.5 h-3.5 ${realtimeConnected ? 'text-[#777B52]' : 'text-[#8E8B7A]'}`} />
             <span>{Math.max(1, peers.length)}</span>
           </div>
 
-          <button type="button" onClick={undo} disabled={past.length === 0} title="Undo (Ctrl+Z)" className="p-2 rounded-lg border border-[#1E2630] disabled:opacity-40 text-slate-300">
+          <button type="button" onClick={undo} disabled={past.length === 0} title="Undo (Ctrl+Z)" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] disabled:opacity-40 text-[#191A16]">
             <Undo2 className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={redo} disabled={future.length === 0} title="Redo (Ctrl+Y)" className="p-2 rounded-lg border border-[#1E2630] disabled:opacity-40 text-slate-300">
+          <button type="button" onClick={redo} disabled={future.length === 0} title="Redo (Ctrl+Y)" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] disabled:opacity-40 text-[#191A16]">
             <Redo2 className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={() => performSave(portfolio, false)} title="Save now" className="p-2 rounded-lg border border-[#1E2630] text-slate-300 hover:text-emerald-300">
+          <button type="button" onClick={() => performSave(portfolio, false)} title="Save now" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[#191A16]">
             <Save className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={handleLoadVersions} title="Version History (Last 5)" className="p-2 rounded-lg border border-[#1E2630] text-slate-300 hover:text-white">
+          <button type="button" onClick={handleLoadVersions} title="Version History (Last 5)" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[#191A16]">
             <History className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={() => setAiOpen(true)} title="Gemini AI Studio" className="p-2 rounded-lg border border-[#1E2630] text-violet-300 hover:border-violet-500/40">
+          <button type="button" onClick={() => setAiOpen(true)} title="Pagecraft AI Studio" className="p-2 rounded-lg border border-[#777B52]/35 bg-[#F5EFE0] text-[#565A38] hover:bg-[#F4D76B]/30">
             <Sparkles className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={() => setGithubOpen(true)} title="Import from GitHub" className="p-2 rounded-lg border border-[#1E2630] text-slate-300 hover:text-white">
+          <button type="button" onClick={() => setGithubOpen(true)} title="Import from GitHub" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[#191A16]">
             <Github className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={() => downloadClientNormalPdf(portfolio)} title="Download Normal PDF" className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#1E2630] text-[11px] text-slate-200 hover:border-slate-500">
+          <button type="button" onClick={() => downloadClientNormalPdf(portfolio)} title="Download Normal PDF" className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[11px] font-medium text-[#191A16]">
             <FileDown className="w-3.5 h-3.5" />
             <span>PDF</span>
           </button>
-          <button type="button" onClick={handleDownloadAtsPdf} title="Download Server ATS PDF (Pro/Business)" className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#1E2630] text-[11px] text-emerald-300 hover:border-emerald-500/40">
+          <button type="button" onClick={handleDownloadAtsPdf} title="Download Server ATS PDF (Pro/Business)" className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#777B52]/35 bg-[#FFF8E8] hover:bg-[#F5EFE0] text-[11px] font-semibold text-[#565A38]">
             <span>ATS</span>
           </button>
 
           <button
             type="button"
             onClick={handlePublishToggle}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               portfolio.isPublished
-                ? 'bg-slate-800 text-emerald-300 border border-emerald-500/35'
-                : 'bg-emerald-500 hover:bg-emerald-400 text-[#0A0D10]'
+                ? 'bg-[#777B52] hover:bg-[#626642] text-[#FFF8E8]'
+                : 'bg-[#F4D76B] hover:bg-[#e8ca5c] text-[#191A16] shadow-xs'
             }`}
           >
             <Globe className="w-3.5 h-3.5" />
@@ -1011,7 +1011,7 @@ export const EditorPage: React.FC = () => {
             <Link
               to={`/p/${portfolio.slug}`}
               title="Open published portfolio"
-              className="p-2 rounded-lg border border-emerald-500/30 text-emerald-300"
+              className="p-2 rounded-lg border border-[#777B52]/35 bg-[#F5EFE0] text-[#565A38] hover:text-[#191A16]"
             >
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
@@ -1020,7 +1020,7 @@ export const EditorPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowRightDrawer((v) => !v)}
-            className="lg:hidden p-2 rounded-lg border border-[#1E2630] text-slate-300"
+            className="lg:hidden p-2 rounded-lg border border-[#E7E0D0] text-[#191A16]"
             aria-label="Toggle block inspector panel"
           >
             <PanelRight className="w-4 h-4" />
@@ -1030,8 +1030,8 @@ export const EditorPage: React.FC = () => {
 
       {/* Draft Recovery Banner */}
       {recoveryCandidate && (
-        <div className="bg-amber-950/60 border-b border-amber-500/40 px-4 py-2 flex items-center justify-between text-xs text-amber-100">
-          <span>
+        <div className="bg-[#F4D76B]/30 border-b border-[#D8C589] px-4 py-2 flex items-center justify-between text-xs text-[#191A16]">
+          <span className="font-medium">
             Recovered unsaved local changes from {new Date(recoveryCandidate.savedAt).toLocaleString()}.
           </span>
           <div className="flex gap-2">
@@ -1042,7 +1042,7 @@ export const EditorPage: React.FC = () => {
                 setSaveState('dirty');
                 setRecoveryCandidate(null);
               }}
-              className="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-semibold"
+              className="px-3 py-1 rounded-full bg-[#191A16] text-[#FFF8E8] font-semibold"
             >
               Restore Draft
             </button>
@@ -1052,7 +1052,7 @@ export const EditorPage: React.FC = () => {
                 if (portfolioId) clearLocalDraftRecovery(portfolioId);
                 setRecoveryCandidate(null);
               }}
-              className="px-2.5 py-1 rounded border border-amber-400/40"
+              className="px-3 py-1 rounded-full border border-[#191A16]/25 font-medium"
             >
               Discard
             </button>
@@ -1061,14 +1061,14 @@ export const EditorPage: React.FC = () => {
       )}
 
       {saveError && (
-        <div className="bg-rose-950/50 border-b border-rose-500/40 px-4 py-1.5 text-xs text-rose-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-rose-50 border-b border-rose-200 px-4 py-1.5 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2">
           <span>Autosave warning: {saveError}</span>
           {saveConflict && (
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => resolveSaveConflict('reload')}
-                className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white font-semibold"
+                className="px-2.5 py-1 rounded-lg bg-[#FFFDF7] border border-rose-300 text-[#191A16] font-semibold"
               >
                 Reload Latest Server Copy
               </button>
@@ -1078,7 +1078,7 @@ export const EditorPage: React.FC = () => {
                   resolveSaveConflict('overwrite');
                   if (portfolio) void performSave(portfolio, false);
                 }}
-                className="px-2.5 py-1 rounded bg-rose-500 text-white font-semibold"
+                className="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold"
               >
                 Overwrite With My Draft
               </button>
@@ -1099,16 +1099,16 @@ export const EditorPage: React.FC = () => {
         <aside
           className={`${
             showLeftDrawer ? 'absolute inset-y-0 left-0 z-30 flex shadow-2xl' : 'hidden lg:flex'
-          } w-64 shrink-0 flex-col border-r border-[#1E2630] bg-[#0D1117]`}
+          } w-64 shrink-0 flex-col border-r border-[#E7E0D0] bg-[#FFFDF7]`}
         >
-          <div className="grid grid-cols-3 border-b border-[#1E2630] p-1.5 gap-1">
+          <div className="grid grid-cols-3 border-b border-[#E7E0D0] bg-[#F5EFE0]/60 p-1.5 gap-1">
             {(['blocks', 'pages', 'nav'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setLeftTab(t)}
-                className={`py-1.5 rounded-lg text-[11px] font-medium capitalize ${
-                  leftTab === t ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:text-white'
+                className={`py-1.5 rounded-lg text-[11px] font-medium capitalize transition-colors ${
+                  leftTab === t ? 'bg-[#191A16] text-[#FFF8E8] shadow-xs' : 'text-[#615F52] hover:text-[#191A16]'
                 }`}
               >
                 {t}
@@ -1136,25 +1136,25 @@ export const EditorPage: React.FC = () => {
                     value={newPageTitle}
                     onChange={(e) => setNewPageTitle(e.target.value)}
                     placeholder="New page title"
-                    className="flex-1 rounded-lg border border-[#242D38] bg-[#0A0D10] px-2.5 py-1.5 text-xs text-white"
+                    className="flex-1 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/70 px-2.5 py-1.5 text-xs text-[#191A16] placeholder:text-[#8E8B7A] focus:border-[#777B52] focus:outline-none"
                   />
-                  <button type="button" onClick={handleAddPage} className="px-2.5 rounded-lg bg-emerald-500 text-[#0A0D10] text-xs font-semibold">
+                  <button type="button" onClick={handleAddPage} className="px-2.5 rounded-lg bg-[#F4D76B] hover:bg-[#e8ca5c] text-[#191A16] text-xs font-semibold">
                     +
                   </button>
                 </div>
                 {portfolio.pages.map((p) => (
                   <div
                     key={p.id}
-                    className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                    className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                       activePage?.id === p.id
-                        ? 'border-emerald-500/50 bg-emerald-950/20 text-white'
-                        : 'border-[#1E2630] bg-[#11161C] text-slate-300'
+                        ? 'border-[#777B52] bg-[#F5EFE0] text-[#191A16]'
+                        : 'border-[#E7E0D0] bg-[#FFF8E8]/60 text-[#3D3C34] hover:border-[#777B52]/50'
                     }`}
                     onClick={() => setActivePage(p.id)}
                   >
                     <div className="min-w-0">
                       <p className="font-semibold truncate">{p.title}</p>
-                      <p className="text-[10px] font-mono text-slate-400">/{p.slug || ''}</p>
+                      <p className="text-[10px] font-mono text-[#615F52]">/{p.slug || ''}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
@@ -1164,7 +1164,7 @@ export const EditorPage: React.FC = () => {
                           updatePage(p.id, { isVisible: !p.isVisible });
                         }}
                         title="Toggle page visibility"
-                        className="p-1 text-slate-400 hover:text-white"
+                        className="p-1 text-[#615F52] hover:text-[#191A16]"
                       >
                         {p.isVisible === false ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
@@ -1175,7 +1175,7 @@ export const EditorPage: React.FC = () => {
                             e.stopPropagation();
                             deletePage(p.id);
                           }}
-                          className="p-1 text-slate-400 hover:text-rose-400"
+                          className="p-1 text-[#615F52] hover:text-rose-700"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1188,17 +1188,17 @@ export const EditorPage: React.FC = () => {
 
             {leftTab === 'nav' && (
               <div className="space-y-3">
-                <div className="space-y-2 p-2.5 rounded-xl border border-[#1E2630] bg-[#11161C]">
+                <div className="space-y-2 p-2.5 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/70">
                   <input
                     value={newNavLabel}
                     onChange={(e) => setNewNavLabel(e.target.value)}
                     placeholder="Link label"
-                    className="w-full rounded-lg border border-[#242D38] bg-[#0A0D10] px-2.5 py-1.5 text-xs text-white"
+                    className="w-full rounded-lg border border-[#E7E0D0] bg-[#FFFDF7] px-2.5 py-1.5 text-xs text-[#191A16] placeholder:text-[#8E8B7A]"
                   />
                   <select
                     value={newNavPageId || portfolio.pages[0]?.id || ''}
                     onChange={(e) => setNewNavPageId(e.target.value)}
-                    className="w-full rounded-lg border border-[#242D38] bg-[#0A0D10] px-2 py-1.5 text-xs text-slate-200"
+                    className="w-full rounded-lg border border-[#E7E0D0] bg-[#FFFDF7] px-2 py-1.5 text-xs text-[#191A16]"
                   >
                     {portfolio.pages.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1217,15 +1217,15 @@ export const EditorPage: React.FC = () => {
                       });
                       setNewNavLabel('');
                     }}
-                    className="w-full py-1.5 rounded-lg bg-emerald-500 text-[#0A0D10] text-xs font-semibold"
+                    className="w-full py-1.5 rounded-lg bg-[#F4D76B] hover:bg-[#e8ca5c] text-[#191A16] text-xs font-semibold"
                   >
                     Add Navbar Link
                   </button>
                 </div>
 
                 {portfolio.navigation.links.map((lnk, idx) => (
-                  <div key={`${lnk.pageId}-${idx}`} className="flex items-center justify-between p-2 rounded-lg border border-[#1E2630] bg-[#11161C] text-xs">
-                    <span>{lnk.label}</span>
+                  <div key={`${lnk.pageId}-${idx}`} className="flex items-center justify-between p-2.5 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8]/60 text-xs text-[#191A16]">
+                    <span className="font-medium">{lnk.label}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -1234,7 +1234,7 @@ export const EditorPage: React.FC = () => {
                           links: portfolio.navigation.links.filter((_, i) => i !== idx),
                         })
                       }
-                      className="text-rose-400"
+                      className="text-rose-700 hover:text-rose-800"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1247,16 +1247,16 @@ export const EditorPage: React.FC = () => {
 
         {/* Center Interactive DnD Canvas */}
         <section
-          className="flex-1 overflow-y-auto bg-[#07090C] p-4 sm:p-8 flex justify-center"
+          className="flex-1 overflow-y-auto bg-[#EAE2CE] p-4 sm:p-8 flex justify-center"
           onClick={() => setSelectedBlock(null)}
         >
           <div
             ref={setCanvasDropRef}
             data-testid="editor-canvas-dropzone"
-            className={`w-full transition-all duration-200 rounded-2xl border overflow-hidden shadow-2xl h-fit min-h-[70vh] ${
+            className={`w-full transition-all duration-200 rounded-2xl border overflow-hidden shadow-editorial-lg h-fit min-h-[70vh] ${
               isDraggingFromLibrary && isCanvasOver
-                ? 'border-emerald-400 ring-2 ring-emerald-400/50'
-                : 'border-[#1E2630]'
+                ? 'border-[#777B52] ring-2 ring-[#F4D76B]'
+                : 'border-[#D8CBB1]'
             }`}
             style={{
               maxWidth: previewMaxWidth,
@@ -1328,7 +1328,7 @@ export const EditorPage: React.FC = () => {
         <aside
           className={`${
             showRightDrawer ? 'absolute inset-y-0 right-0 z-30 flex shadow-2xl' : 'hidden lg:flex'
-          } w-80 shrink-0 flex-col border-l border-[#1E2630] bg-[#0D1117]`}
+          } w-80 shrink-0 flex-col border-l border-[#E7E0D0] bg-[#FFFDF7]`}
         >
           <BlockInspector
             block={selectedBlock}
@@ -1346,7 +1346,7 @@ export const EditorPage: React.FC = () => {
       </div>
       <DragOverlay>
         {activeDragLabel ? (
-          <div className="px-3 py-1.5 rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-bold shadow-2xl border border-emerald-300">
+          <div className="px-3.5 py-1.5 rounded-full bg-[#191A16] text-[#F4D76B] text-xs font-bold shadow-editorial-lg border border-[#F4D76B]/40">
             {activeDragLabel}
           </div>
         ) : null}
@@ -1355,35 +1355,35 @@ export const EditorPage: React.FC = () => {
 
       {/* Version History Modal */}
       {versionsOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#191A16]/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4 shadow-editorial-lg">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-white">Version History (Last 5 Snapshots)</h2>
-              <button type="button" onClick={() => setVersionsOpen(false)} className="text-xs text-slate-400">
+              <h2 className="font-editorial text-lg text-[#191A16]">Version History (Last 5 Snapshots)</h2>
+              <button type="button" onClick={() => setVersionsOpen(false)} className="text-xs font-medium text-[#615F52] hover:text-[#191A16]">
                 Close
               </button>
             </div>
             <button
               type="button"
               onClick={handleCreateManualVersion}
-              className="w-full py-2 rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-semibold"
+              className="w-full py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#e8ca5c] text-[#191A16] text-xs font-semibold transition-colors"
             >
               Create Checkpoint Now
             </button>
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {versions.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-6">No saved snapshots yet.</p>
+                <p className="text-xs text-[#615F52] text-center py-6">No saved snapshots yet.</p>
               ) : (
                 versions.map((v) => (
-                  <div key={v._id} className="p-3 rounded-xl border border-[#1E2630] bg-[#0A0D10] flex items-center justify-between gap-2 text-xs">
+                  <div key={v._id} className="p-3 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 flex items-center justify-between gap-2 text-xs">
                     <div>
-                      <p className="font-semibold text-white">v{v.versionNumber} — {v.label}</p>
-                      <p className="text-[10px] text-slate-400">{new Date(v.createdAt).toLocaleString()}</p>
+                      <p className="font-semibold text-[#191A16]">v{v.versionNumber} — {v.label}</p>
+                      <p className="text-[10px] text-[#615F52]">{new Date(v.createdAt).toLocaleString()}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRestoreVersion(v._id)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                      className="px-3 py-1 rounded-full bg-[#F5EFE0] hover:bg-[#EFE7D4] text-[#565A38] border border-[#777B52]/30 font-semibold"
                     >
                       Restore
                     </button>
@@ -1395,15 +1395,15 @@ export const EditorPage: React.FC = () => {
         </div>
       )}
 
-      {/* Gemini AI Studio Modal */}
+      {/* Pagecraft AI Studio Modal */}
       {aiOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#191A16]/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4 shadow-editorial-lg">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-violet-400" /> Gemini AI Portfolio Assistant
+              <h2 className="font-editorial text-lg text-[#191A16] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#777B52]" /> Pagecraft AI Studio Assistant
               </h2>
-              <button type="button" onClick={() => setAiOpen(false)} className="text-xs text-slate-400">
+              <button type="button" onClick={() => setAiOpen(false)} className="text-xs font-medium text-[#615F52] hover:text-[#191A16]">
                 Close
               </button>
             </div>
@@ -1412,31 +1412,31 @@ export const EditorPage: React.FC = () => {
                 value={aiRole}
                 onChange={(e) => setAiRole(e.target.value)}
                 placeholder="Target Role Title"
-                className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/70 px-3 py-2 text-xs text-[#191A16] placeholder:text-[#8E8B7A]"
               />
               <input
                 value={aiSkills}
                 onChange={(e) => setAiSkills(e.target.value)}
                 placeholder="Comma-separated core skills"
-                className="w-full rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/70 px-3 py-2 text-xs text-[#191A16] placeholder:text-[#8E8B7A]"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <button type="button" disabled={aiLoading} onClick={() => handleAiAction('bio')} className="py-2 rounded-xl bg-violet-500/20 border border-violet-500/30 text-violet-200 text-xs font-medium">
+              <button type="button" disabled={aiLoading} onClick={() => handleAiAction('bio')} className="py-2 rounded-full bg-[#F4D76B] hover:bg-[#e8ca5c] text-[#191A16] text-xs font-semibold">
                 Generate Bio
               </button>
-              <button type="button" disabled={aiLoading} onClick={() => handleAiAction('seo')} className="py-2 rounded-xl bg-violet-500/20 border border-violet-500/30 text-violet-200 text-xs font-medium">
+              <button type="button" disabled={aiLoading} onClick={() => handleAiAction('seo')} className="py-2 rounded-full bg-[#F5EFE0] hover:bg-[#EFE7D4] border border-[#E7E0D0] text-[#191A16] text-xs font-semibold">
                 Optimize SEO
               </button>
-              <button type="button" disabled={aiLoading} onClick={() => handleAiAction('critique')} className="py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-200 text-xs font-medium">
+              <button type="button" disabled={aiLoading} onClick={() => handleAiAction('critique')} className="py-2 rounded-full bg-[#777B52] hover:bg-[#626642] text-[#FFF8E8] text-xs font-semibold">
                 Critique Site
               </button>
             </div>
             {aiCritiqueResult && (
-              <div className="p-3 rounded-xl border border-[#1E2630] bg-[#0A0D10] text-xs space-y-2 max-h-52 overflow-y-auto">
-                <p className="font-bold text-emerald-400">Score: {aiCritiqueResult.scoreOutOf100}/100</p>
-                <p className="text-slate-300 font-semibold">Recommendations:</p>
-                <ul className="list-disc pl-4 space-y-1 text-slate-400">
+              <div className="p-3.5 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 text-xs space-y-2 max-h-52 overflow-y-auto">
+                <p className="font-bold text-[#777B52]">Score: {aiCritiqueResult.scoreOutOf100}/100</p>
+                <p className="text-[#191A16] font-semibold">Recommendations:</p>
+                <ul className="list-disc pl-4 space-y-1 text-[#3D3C34]">
                   {(aiCritiqueResult.recommendations || []).map((r: string, i: number) => (
                     <li key={i}>{r}</li>
                   ))}
@@ -1449,11 +1449,11 @@ export const EditorPage: React.FC = () => {
 
       {/* GitHub Repository Import Modal */}
       {githubOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-[#1E2630] bg-[#11161C] p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#191A16]/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4 shadow-editorial-lg">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-white">Import Repositories from GitHub</h2>
-              <button type="button" onClick={() => setGithubOpen(false)} className="text-xs text-slate-400">
+              <h2 className="font-editorial text-lg text-[#191A16]">Import Repositories from GitHub</h2>
+              <button type="button" onClick={() => setGithubOpen(false)} className="text-xs font-medium text-[#615F52] hover:text-[#191A16]">
                 Close
               </button>
             </div>
@@ -1462,23 +1462,23 @@ export const EditorPage: React.FC = () => {
                 value={githubUser}
                 onChange={(e) => setGithubUser(e.target.value)}
                 placeholder="GitHub username (blank uses linked OAuth account)"
-                className="flex-1 rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white"
+                className="flex-1 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/70 px-3 py-2 text-xs text-[#191A16] placeholder:text-[#8E8B7A]"
               />
-              <button type="button" disabled={githubLoading} onClick={handleFetchGitHubRepos} className="px-4 py-2 rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-semibold">
+              <button type="button" disabled={githubLoading} onClick={handleFetchGitHubRepos} className="px-4 py-2 rounded-full bg-[#F4D76B] hover:bg-[#e8ca5c] text-[#191A16] text-xs font-semibold">
                 {githubLoading ? 'Loading...' : 'Fetch Repos'}
               </button>
             </div>
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {githubRepos.map((repo) => (
-                <div key={repo.id} className="p-3 rounded-xl border border-[#1E2630] bg-[#0A0D10] flex items-center justify-between gap-2 text-xs">
+                <div key={repo.id} className="p-3 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <p className="font-semibold text-white truncate">{repo.fullName}</p>
-                    <p className="text-[11px] text-slate-400 truncate">{repo.description || 'No description'}</p>
+                    <p className="font-semibold text-[#191A16] truncate">{repo.fullName}</p>
+                    <p className="text-[11px] text-[#615F52] truncate">{repo.description || 'No description'}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleImportGitHubRepo(repo)}
-                    className="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0"
+                    className="px-3 py-1 rounded-full bg-[#F5EFE0] hover:bg-[#EFE7D4] text-[#565A38] border border-[#777B52]/30 font-semibold shrink-0"
                   >
                     Import
                   </button>

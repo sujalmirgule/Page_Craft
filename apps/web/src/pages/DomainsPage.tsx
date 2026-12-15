@@ -69,20 +69,20 @@ export const DomainsPage: React.FC = () => {
     <AppShell>
       <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Globe className="w-6 h-6 text-emerald-400" /> Custom Domains & SSL
+          <h1 className="font-editorial text-3xl sm:text-4xl text-[#191A16] flex items-center gap-2.5">
+            <Globe className="w-6 h-6 text-[#777B52]" /> Custom Domains & SSL
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-[#4D4F40] mt-1">
             Connect custom domains (Pro/Business), verify real DNS TXT/CNAME records, and activate SSL certificates.
           </p>
         </div>
 
-        <form onSubmit={handleRegister} className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <form onSubmit={handleRegister} className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-5 grid grid-cols-1 sm:grid-cols-3 gap-3 shadow-sm">
           <select
             required
             value={portfolioId}
             onChange={(e) => setPortfolioId(e.target.value)}
-            className="rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]"
           >
             <option value="">Target portfolio...</option>
             {(portfoliosQuery.data || []).map((p) => (
@@ -94,41 +94,41 @@ export const DomainsPage: React.FC = () => {
             value={domainInput}
             onChange={(e) => setDomainInput(e.target.value)}
             placeholder="portfolio.yourdomain.com"
-            className="rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white font-mono"
+            className="rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16] font-mono"
           />
-          <button type="submit" disabled={submitting} className="rounded-xl bg-emerald-500 text-[#0A0D10] text-xs font-semibold py-2">
+          <button type="submit" disabled={submitting} className="rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold py-2">
             {submitting ? 'Connecting...' : 'Add Custom Domain'}
           </button>
         </form>
 
         <div className="space-y-3">
           {(domainsQuery.data || []).length === 0 ? (
-            <div className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-10 text-center text-xs text-slate-400">
+            <div className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-10 text-center text-xs text-[#4D4F40]">
               No custom domains connected yet.
             </div>
           ) : (
             (domainsQuery.data || []).map((d) => (
-              <div key={d._id} className="rounded-2xl border border-[#1E2630] bg-[#11161C] p-5 space-y-3">
+              <div key={d._id} className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-5 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-bold text-white font-mono">{d.domain}</h3>
-                    <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] uppercase font-semibold ${d.sslActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>
+                    <h3 className="font-bold text-[#191A16] font-mono">{d.domain}</h3>
+                    <span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold ${d.sslActive ? 'bg-[#777B52] text-[#FFF8E8]' : 'bg-[#F4D76B]/45 text-[#191A16]'}`}>
                       SSL: {d.sslStatus}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => handleVerifyDns(d._id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs">
+                    <button type="button" onClick={() => handleVerifyDns(d._id)} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#777B52] text-[#FFF8E8] text-xs font-semibold">
                       <RefreshCw className="w-3.5 h-3.5" /> Verify DNS
                     </button>
-                    <button type="button" onClick={() => handleDelete(d._id)} className="p-2 rounded-lg border border-[#242D38] text-rose-400">
+                    <button type="button" onClick={() => handleDelete(d._id)} className="p-2 rounded-full border border-[#E7E0D0] bg-[#FFF8E8] text-rose-700 hover:border-rose-300">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#0A0D10] border border-[#1E2630] text-[11px] font-mono text-slate-300 space-y-1">
+                <div className="p-3.5 rounded-2xl bg-[#FFF8E8] border border-[#E7E0D0] text-[11px] font-mono text-[#191A16] space-y-1">
                   <p>CNAME {d.domain} → {d.expectedCnameTarget}</p>
                   <p>TXT _pagecraft-verify.{d.domain} → {d.verificationToken}</p>
-                  {d.lastError && <p className="text-rose-400">Last error: {d.lastError}</p>}
+                  {d.lastError && <p className="text-rose-700">Last error: {d.lastError}</p>}
                 </div>
               </div>
             ))

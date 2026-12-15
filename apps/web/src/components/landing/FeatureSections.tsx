@@ -15,38 +15,34 @@ const TEMPLATES = [
   {
     name: 'Editorial Portfolio',
     role: 'Product & Brand Designer',
+    image: '/assets/tpl-editorial.jpg',
     bg: '#FFFDF7',
     accent: '#F4D76B',
-    archSky: '#DCE6EE',
-    archStone: '#EFE3C8',
     tag: 'Light Editorial',
   },
   {
     name: 'Sage Architect',
     role: 'Systems & Creative Director',
+    image: '/assets/tpl-architect.jpg',
     bg: '#EFE7D4',
     accent: '#777B52',
-    archSky: '#F7EBD1',
-    archStone: '#777B52',
     tag: 'Minimal Stone',
   },
   {
     name: 'Technical Lead',
     role: 'Principal Software Engineer',
+    image: '/assets/tpl-tech.jpg',
     bg: '#191A16',
     accent: '#F4D76B',
-    archSky: '#2E3028',
-    archStone: '#F4D76B',
     dark: true,
     tag: 'High Contrast',
   },
   {
     name: 'Studio Casebook',
     role: 'Independent Researcher',
+    image: '/assets/tpl-casebook.jpg',
     bg: '#FFF8E8',
     accent: '#777B52',
-    archSky: '#DCE6EE',
-    archStone: '#E7E0D0',
     tag: 'Multi-Page',
   },
 ];
@@ -193,14 +189,29 @@ export const FeatureSections: React.FC = () => {
               to={user ? '/designs' : '/register'}
               className="group rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 flex flex-col justify-between gap-4 hover:border-[#777B52] hover:-translate-y-1 hover:shadow-xl transition-all"
             >
-              {/* Crisp Architectural Website Preview Frame */}
+              {/* Real Architectural / Editorial Photography Preview Frame */}
               <div
-                className="h-48 rounded-2xl border border-[#E7E0D0]/80 p-4 flex flex-col justify-between relative overflow-hidden"
+                className="h-52 rounded-2xl border border-[#E7E0D0]/80 flex flex-col justify-between relative overflow-hidden"
                 style={{ backgroundColor: tpl.bg }}
               >
-                <div className="flex items-center justify-between relative z-10">
+                <img
+                  src={tpl.image}
+                  alt={`${tpl.name} portfolio template preview`}
+                  loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0"
+                  style={{
+                    background: tpl.dark
+                      ? 'linear-gradient(180deg, rgba(25,26,22,0.18) 0%, rgba(25,26,22,0.82) 100%)'
+                      : 'linear-gradient(180deg, rgba(25,26,22,0.08) 0%, rgba(25,26,22,0.68) 100%)',
+                  }}
+                />
+                <div className="flex items-center justify-between relative z-10 p-3.5">
                   <span
-                    className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                    className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm"
                     style={{
                       backgroundColor: tpl.accent,
                       color: tpl.accent === '#777B52' ? '#FFF8E8' : '#191A16',
@@ -208,44 +219,17 @@ export const FeatureSections: React.FC = () => {
                   >
                     {tpl.tag}
                   </span>
-                  <div className="flex gap-1 opacity-50">
+                  <div className="flex gap-1 opacity-75 text-[#FFF8E8]">
                     <span className="w-1.5 h-1.5 rounded-full bg-current" />
                     <span className="w-1.5 h-1.5 rounded-full bg-current" />
                   </div>
                 </div>
 
-                {/* Inner Editorial Headline & Arch Artwork Silhouette */}
-                <div className="grid grid-cols-12 items-end gap-2 relative z-10 my-1">
-                  <div className="col-span-7 space-y-1.5">
-                    <div
-                      className="font-editorial text-2xl leading-[1.05]"
-                      style={{ color: tpl.dark ? '#FFF8E8' : '#191A16' }}
-                    >
-                      {tpl.name}
-                    </div>
-                    <div
-                      className="h-1.5 w-16 rounded-full"
-                      style={{ backgroundColor: tpl.accent }}
-                    />
+                <div className="relative z-10 p-3.5 space-y-1">
+                  <div className="font-editorial text-2xl leading-[1.05] text-[#FFF8E8] drop-shadow-sm">
+                    {tpl.name}
                   </div>
-                  <div className="col-span-5 flex justify-end">
-                    <svg viewBox="0 0 80 86" className="w-16 h-16">
-                      <path
-                        d="M12 86V42C12 24 25 10 40 10C55 10 68 24 68 42V86H12Z"
-                        fill={tpl.archStone}
-                      />
-                      <path
-                        d="M23 86V44C23 32 30.5 22 40 22C49.5 22 57 32 57 44V86H23Z"
-                        fill={tpl.archSky}
-                      />
-                    </svg>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 relative z-10">
-                  <div className="h-7 rounded-lg opacity-25" style={{ backgroundColor: tpl.dark ? '#FFF8E8' : '#777B52' }} />
-                  <div className="h-7 rounded-lg opacity-45" style={{ backgroundColor: tpl.accent }} />
-                  <div className="h-7 rounded-lg opacity-25" style={{ backgroundColor: tpl.dark ? '#FFF8E8' : '#777B52' }} />
+                  <div className="h-1 w-12 rounded-full" style={{ backgroundColor: tpl.accent }} />
                 </div>
               </div>
 

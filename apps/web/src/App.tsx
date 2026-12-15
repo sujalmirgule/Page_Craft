@@ -38,7 +38,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; requireAdmin?: boole
 
   if (!isInitialized) {
     return (
-      <div className="min-h-screen bg-[#0A0D10] flex items-center justify-center text-slate-400 text-sm">
+      <div className="min-h-screen bg-[#FFF8E8] flex items-center justify-center text-[#4D4F40] text-sm font-medium">
         Initializing Pagecraft workspace...
       </div>
     );

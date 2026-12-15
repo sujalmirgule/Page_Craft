@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Layers,
   LayoutDashboard,
   Sparkles,
   Palette,
@@ -18,6 +17,7 @@ import {
 import { useAuthStore } from '../stores/authStore';
 import { apiRequest } from '../lib/api';
 import { VoiceAiAssistant } from './VoiceAiAssistant';
+import { PagecraftMark } from './landing/Navbar';
 
 interface NotificationItem {
   _id: string;
@@ -66,19 +66,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
 
   return (
-    <div className="min-h-screen bg-[#0A0D10] text-slate-100 flex flex-col">
-      <header className="sticky top-0 z-30 h-16 border-b border-[#1E2630] bg-[#0D1117]/95 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#FFF8E8] text-[#191A16] flex flex-col">
+      <header className="sticky top-0 z-30 h-16 border-b border-[#E7E0D0] bg-[#FFF8E8]/95 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6">
           <Link to={user ? '/dashboard' : '/'} className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center group-hover:border-emerald-400 transition-colors">
-              <Layers className="w-4 h-4 text-emerald-400" />
-            </div>
-            <span className="font-bold tracking-tight text-sm text-white">
-              PAGE<span className="text-emerald-400">CRAFT</span>
+            <PagecraftMark className="w-7 h-7 transition-transform group-hover:scale-105" />
+            <span className="font-bold tracking-tight text-base text-[#191A16]">
+              Pagecraft
             </span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-1.5" aria-label="Main navigation">
             {navItems
               .filter((item) => !item.auth || Boolean(user))
               .map((item) => {
@@ -88,10 +86,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
+                        ? 'bg-[#777B52] text-[#FFF8E8] shadow-sm'
+                        : 'text-[#4D4F40] hover:text-[#191A16] hover:bg-[#F5EFE0]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -102,10 +100,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {isAdmin && (
               <Link
                 to="/admin"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                   location.pathname.startsWith('/admin')
-                    ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
-                    : 'text-violet-300/80 hover:text-violet-200 hover:bg-violet-500/10'
+                    ? 'bg-[#191A16] text-[#F4D76B]'
+                    : 'text-[#777B52] hover:text-[#191A16] hover:bg-[#F5EFE0]'
                 }`}
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
@@ -123,7 +121,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   aria-label="Active workspace"
                   value={activeWorkspaceId || ''}
                   onChange={(e) => setActiveWorkspaceId(e.target.value)}
-                  className="hidden sm:block max-w-[150px] truncate bg-[#11161C] border border-[#1E2630] rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="hidden sm:block max-w-[165px] truncate bg-[#FFFDF7] border border-[#E7E0D0] rounded-full px-3 py-1.5 text-xs font-medium text-[#191A16] focus:outline-none focus:border-[#777B52]"
                 >
                   {workspaces.map((ws: any) => (
                     <option key={ws._id || ws.id} value={ws._id || ws.id}>
@@ -138,25 +136,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
                   aria-label="Notifications"
-                  className="relative p-2 rounded-lg border border-[#1E2630] bg-[#11161C] hover:border-slate-600 text-slate-300 transition-colors"
+                  className="relative p-2 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] hover:border-[#777B52] text-[#191A16] transition-colors"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-[#0A0D10] text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#F4D76B] border border-[#191A16]/15 text-[#191A16] text-[10px] font-bold flex items-center justify-center">
                       {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#1E2630] bg-[#11161C] shadow-2xl p-3 z-50">
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#1E2630]">
-                      <span className="text-xs font-semibold text-white">Notifications</span>
+                  <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] shadow-2xl p-3.5 z-50">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E7E0D0]">
+                      <span className="text-xs font-bold text-[#191A16]">Notifications</span>
                       {unreadCount > 0 && (
                         <button
                           type="button"
                           onClick={handleMarkAllRead}
-                          className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1"
+                          className="text-[11px] font-semibold text-[#777B52] hover:underline flex items-center gap-1"
                         >
                           <Check className="w-3 h-3" /> Mark all read
                         </button>
@@ -164,15 +162,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     </div>
                     <div className="max-h-64 overflow-y-auto space-y-2">
                       {notifications.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">No notifications yet.</p>
+                        <p className="text-xs text-[#4D4F40] py-4 text-center">No notifications yet.</p>
                       ) : (
                         notifications.map((n) => (
                           <div
                             key={n._id}
-                            className={`p-2 rounded-lg text-xs border ${
+                            className={`p-2.5 rounded-xl text-xs border ${
                               n.read
-                                ? 'border-transparent bg-slate-900/40 text-slate-400'
-                                : 'border-emerald-500/25 bg-emerald-950/20 text-slate-200'
+                                ? 'border-[#E7E0D0] bg-[#F5EFE0]/50 text-[#4D4F40]'
+                                : 'border-[#777B52]/40 bg-[#FFF8E8] text-[#191A16]'
                             }`}
                           >
                             <p className="font-semibold">{n.title}</p>
@@ -185,10 +183,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 )}
               </div>
 
-              <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-[#1E2630]">
+              <div className="hidden sm:flex items-center gap-2 pl-2.5 border-l border-[#E7E0D0]">
                 <div className="text-right">
-                  <p className="text-xs font-medium text-white leading-tight">{user.name}</p>
-                  <p className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold">
+                  <p className="text-xs font-semibold text-[#191A16] leading-tight">{user.name}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-[#777B52] font-bold">
                     {user.plan} plan
                   </p>
                 </div>
@@ -200,7 +198,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   }}
                   title="Sign out"
                   aria-label="Sign out"
-                  className="p-2 rounded-lg border border-[#1E2630] bg-[#11161C] hover:border-rose-500/50 hover:text-rose-300 text-slate-400 transition-colors"
+                  className="p-2 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] hover:border-rose-400 hover:text-rose-700 text-[#4D4F40] transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
@@ -210,13 +208,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <div className="flex items-center gap-2">
               <Link
                 to="/login"
-                className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+                className="whitespace-nowrap px-4 py-1.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] hover:border-[#777B52] text-xs font-medium text-[#191A16]"
               >
                 Sign in
               </Link>
               <Link
                 to="/register"
-                className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0A0D10] text-xs font-semibold transition-colors"
+                className="whitespace-nowrap px-4 py-1.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold transition-colors"
               >
                 Start Free
               </Link>
@@ -226,7 +224,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-lg border border-[#1E2630] bg-[#11161C] text-slate-300"
+            className="lg:hidden p-2 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-[#191A16]"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -235,7 +233,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </header>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden border-b border-[#1E2630] bg-[#0D1117] px-4 py-3 space-y-1">
+        <div className="lg:hidden border-b border-[#E7E0D0] bg-[#FFFDF7] px-4 py-3 space-y-1">
           {navItems
             .filter((item) => !item.auth || Boolean(user))
             .map((item) => (
@@ -243,7 +241,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 key={item.to}
                 to={item.to}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg text-xs font-medium text-slate-200 hover:bg-slate-800/60"
+                className="block px-3 py-2 rounded-xl text-xs font-medium text-[#191A16] hover:bg-[#F5EFE0]"
               >
                 {item.label}
               </Link>
@@ -252,7 +250,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <Link
               to="/admin"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-xs font-medium text-violet-300 hover:bg-violet-500/10"
+              className="block px-3 py-2 rounded-xl text-xs font-semibold text-[#777B52] hover:bg-[#F5EFE0]"
             >
               Admin Console
             </Link>

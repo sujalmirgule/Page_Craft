@@ -6,6 +6,7 @@ import {
   Safe3DContainer,
   StudioLighting,
   usePrefersReducedMotion,
+  useTravertineMaterialProps,
 } from './ScenePrimitives';
 
 function roundRect(
@@ -38,7 +39,6 @@ function createFrontEditorPanelTexture(): THREE.CanvasTexture | null {
   ctx.fillStyle = '#FFFDF7';
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle mini top bar
   ctx.fillStyle = '#E7E0D0';
   ctx.fillRect(0, 0, W, 56);
   ['#777B52', '#F4D76B', '#191A16'].forEach((c, i) => {
@@ -51,14 +51,12 @@ function createFrontEditorPanelTexture(): THREE.CanvasTexture | null {
   ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('Hero Canvas Block', 105, 34);
 
-  // Selection wireframe around Hero title block
   ctx.strokeStyle = '#777B52';
   ctx.lineWidth = 2.5;
   ctx.setLineDash([7, 5]);
   ctx.strokeRect(48, 96, 360, 175);
   ctx.setLineDash([]);
 
-  // Corner handles
   [
     [48, 96],
     [408, 96],
@@ -77,7 +75,6 @@ function createFrontEditorPanelTexture(): THREE.CanvasTexture | null {
   ctx.fillText('Studio Visuals', 70, 162);
   ctx.fillText('Designed Live', 70, 218);
 
-  // Action CTA pill inside wireframe card
   roundRect(ctx, 48, 304, 170, 46, 23);
   ctx.fillStyle = '#F4D76B';
   ctx.fill();
@@ -85,7 +82,6 @@ function createFrontEditorPanelTexture(): THREE.CanvasTexture | null {
   ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('Publish  ↗', 88, 333);
 
-  // Right miniature arch illustration inside panel
   roundRect(ctx, 444, 96, 230, 326, 22);
   ctx.fillStyle = '#EFE5D1';
   ctx.fill();
@@ -146,8 +142,8 @@ const VisualEditorRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }
     const t = state.clock.elapsedTime;
     ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, 0.22 + state.pointer.x * 0.14, 0.06);
     ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, -0.06 - state.pointer.y * 0.08, 0.06);
-    pointerRef.current.position.x = 0.68 + Math.sin(t * 1.35) * 0.14;
-    pointerRef.current.position.y = -0.22 + Math.cos(t * 1.15) * 0.09;
+    pointerRef.current.position.x = 0.68 + Math.sin(t * 1.35) * 0.12;
+    pointerRef.current.position.y = -0.22 + Math.cos(t * 1.15) * 0.08;
   });
 
   const cursorGeo = useMemo(() => {
@@ -170,18 +166,10 @@ const VisualEditorRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }
 
   return (
     <group ref={ref} rotation={[-0.06, 0.22, 0]} position={[0, 0.05, 0]}>
-      {/* Back Butter Yellow Palette Card */}
-      <RoundedBox
-        args={[2.4, 1.6, 0.055]}
-        radius={0.11}
-        position={[-0.48, 0.2, -0.58]}
-        rotation={[0, 0.05, 0.04]}
-        castShadow
-      >
+      <RoundedBox args={[2.4, 1.6, 0.055]} radius={0.11} position={[-0.48, 0.2, -0.58]} rotation={[0, 0.05, 0.04]} castShadow>
         <meshStandardMaterial color="#F4D76B" roughness={0.34} metalness={0.05} />
       </RoundedBox>
 
-      {/* Middle Sage Olive Structural Grid Blueprint Panel */}
       <group position={[-0.12, 0.06, -0.18]}>
         <RoundedBox args={[2.42, 1.62, 0.055]} radius={0.11} castShadow>
           <meshStandardMaterial color="#777B52" roughness={0.38} />
@@ -192,7 +180,6 @@ const VisualEditorRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }
         </mesh>
       </group>
 
-      {/* Front Hero Website Block Canvas */}
       <group position={[0.26, -0.1, 0.24]}>
         <RoundedBox args={[2.46, 1.66, 0.06]} radius={0.11} castShadow receiveShadow>
           <meshStandardMaterial color="#FFFDF7" roughness={0.28} />
@@ -203,7 +190,6 @@ const VisualEditorRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }
         </mesh>
       </group>
 
-      {/* Sleek White-Trimmed Dark Pointer Cursor */}
       <group ref={pointerRef} position={[0.68, -0.22, 0.44]} rotation={[0.08, -0.08, 0.36]}>
         <mesh geometry={cursorGeo} scale={1.16} position={[0, 0, -0.01]}>
           <meshStandardMaterial color="#FFFDF7" roughness={0.35} />
@@ -223,11 +209,7 @@ export const VisualEditorScene: React.FC = () => {
       className="w-full h-[300px] sm:h-[360px]"
       fallback={
         <div className="w-full h-full rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 flex items-center justify-center">
-          <div className="grid grid-cols-3 gap-2 w-64">
-            <div className="h-28 rounded-2xl bg-[#F4D76B]" />
-            <div className="h-28 rounded-2xl bg-[#777B52] -ml-6 mt-3" />
-            <div className="h-28 rounded-2xl bg-[#FFF8E8] border border-[#E7E0D0] -ml-6 mt-6 shadow-md" />
-          </div>
+          <p className="font-editorial text-2xl text-[#191A16]">Visual Block Studio</p>
         </div>
       }
     >
@@ -241,9 +223,48 @@ export const VisualEditorScene: React.FC = () => {
 };
 
 /* ============================================================================
- * Feature Scene B: Create with AI (Chamfered Beveled Architectural Tiles "AI ✦")
+ * Feature Scene B: Rich AI Creative Workspace (Central AI Monolith + Emerging Sections)
  * ============================================================================ */
-function createAiTileTexture(): THREE.CanvasTexture | null {
+function createGeneratedLayoutTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#FFFDF7';
+  ctx.fillRect(0, 0, 512, 360);
+  ctx.fillStyle = '#777B52';
+  roundRect(ctx, 28, 28, 128, 32, 16);
+  ctx.fill();
+  ctx.fillStyle = '#FFF8E8';
+  ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('AI Layout ✦', 46, 50);
+
+  ctx.fillStyle = '#191A16';
+  ctx.font = '700 36px Georgia, serif';
+  ctx.fillText('Generated Hero', 28, 114);
+  ctx.fillStyle = '#4D4F40';
+  ctx.font = '400 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Crafted bio, responsive grid & SEO.', 28, 152);
+
+  roundRect(ctx, 28, 190, 456, 130, 18);
+  ctx.fillStyle = '#EFE5D1';
+  ctx.fill();
+  roundRect(ctx, 48, 212, 180, 44, 22);
+  ctx.fillStyle = '#F4D76B';
+  ctx.fill();
+  ctx.fillStyle = '#191A16';
+  ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Apply Draft ↗', 76, 240);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createAiCoreFaceTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -253,82 +274,139 @@ function createAiTileTexture(): THREE.CanvasTexture | null {
 
   ctx.fillStyle = '#FFF9EC';
   ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = '#EFE5CE';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(20, 20, 472, 472);
+  ctx.strokeStyle = '#E7E0D0';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(24, 24, 464, 464);
 
   ctx.fillStyle = '#191A16';
-  ctx.font = '700 176px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('AI', 98, 322);
+  ctx.font = '700 168px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('AI', 102, 314);
 
   ctx.fillStyle = '#F4D76B';
   ctx.beginPath();
-  const cx = 378;
-  const cy = 210;
-  ctx.moveTo(cx, cy - 64);
-  ctx.quadraticCurveTo(cx + 8, cy - 8, cx + 64, cy);
-  ctx.quadraticCurveTo(cx + 8, cy + 8, cx, cy + 64);
-  ctx.quadraticCurveTo(cx - 8, cy + 8, cx - 64, cy);
-  ctx.quadraticCurveTo(cx - 8, cy - 8, cx, cy - 64);
+  const cx = 374;
+  const cy = 205;
+  ctx.moveTo(cx, cy - 62);
+  ctx.quadraticCurveTo(cx + 8, cy - 8, cx + 62, cy);
+  ctx.quadraticCurveTo(cx + 8, cy + 8, cx, cy + 62);
+  ctx.quadraticCurveTo(cx - 8, cy + 8, cx - 62, cy);
+  ctx.quadraticCurveTo(cx - 8, cy - 8, cx, cy - 62);
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
   return tex;
 }
 
-const AiTilesRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }) => {
+function createSuggestionChipTexture(label: string, accent: string): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 360;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#FFFDF7';
+  ctx.fillRect(0, 0, 360, 120);
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(46, 60, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#191A16';
+  ctx.font = '700 34px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(label, 84, 72);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const AiWorkspaceRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }) => {
   const groupRef = useRef<THREE.Group>(null);
-  const sparkRef = useRef<THREE.Group>(null);
-  const aiTex = useMemo(() => createAiTileTexture(), []);
+  const floatCardsRef = useRef<THREE.Group>(null);
+  const stoneProps = useTravertineMaterialProps();
+  const layoutTex = useMemo(() => createGeneratedLayoutTexture(), []);
+  const aiCoreTex = useMemo(() => createAiCoreFaceTexture(), []);
+  const seoChipTex = useMemo(() => createSuggestionChipTexture('SEO Tags ✦', '#777B52'), []);
+  const bioChipTex = useMemo(() => createSuggestionChipTexture('Bio Rewrite', '#F4D76B'), []);
 
   useFrame((state) => {
-    if (reducedMotion || !groupRef.current) return;
+    if (reducedMotion || !groupRef.current || !floatCardsRef.current) return;
     const t = state.clock.elapsedTime;
-    groupRef.current.position.y = Math.sin(t * 1.05) * 0.06;
-    groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, -0.3 + state.pointer.x * 0.16, 0.06);
-    if (sparkRef.current) {
-      sparkRef.current.rotation.y = t * 0.55;
-      sparkRef.current.position.y = 0.72 + Math.sin(t * 1.8) * 0.05;
-    }
+    groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, -0.2 + state.pointer.x * 0.14, 0.06);
+    floatCardsRef.current.position.y = Math.sin(t * 1.15) * 0.06;
   });
 
   return (
-    <group ref={groupRef} rotation={[0.52, -0.3, 0.12]} scale={0.9}>
-      {/* Butter Yellow Lower Tile */}
-      <RoundedBox args={[1.65, 0.34, 1.65]} radius={0.14} smoothness={4} position={[-0.48, -0.22, 0.38]} castShadow>
-        <meshPhysicalMaterial color="#F4D76B" roughness={0.25} clearcoat={0.5} clearcoatRoughness={0.2} />
-      </RoundedBox>
+    <group ref={groupRef} position={[0, -0.18, 0]} scale={0.9}>
+      {/* Grounded Travertine Base Plinth */}
+      <mesh position={[0, -0.58, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.58, 1.66, 0.16, 48]} />
+        <meshStandardMaterial {...stoneProps} color="#EFE5D0" />
+      </mesh>
 
-      {/* Sage Olive Mid Tile */}
-      <RoundedBox args={[1.65, 0.34, 1.65]} radius={0.14} smoothness={4} position={[0.64, -0.12, -0.14]} castShadow>
-        <meshPhysicalMaterial color="#777B52" roughness={0.32} clearcoat={0.45} clearcoatRoughness={0.22} />
-      </RoundedBox>
-
-      {/* Cream Hero Top Tile with AI ✦ */}
-      <group position={[0.04, 0.26, -0.08]}>
-        <RoundedBox args={[1.76, 0.4, 1.76]} radius={0.15} smoothness={4} castShadow>
-          <meshPhysicalMaterial color="#FFF9EC" roughness={0.24} clearcoat={0.4} clearcoatRoughness={0.2} />
+      {/* Central Beveled AI Engine Core Keycap Standing at Angle */}
+      <group position={[-0.55, 0.08, 0.25]} rotation={[0.14, 0.36, -0.06]}>
+        <RoundedBox args={[1.18, 1.18, 0.34]} radius={0.14} smoothness={4} castShadow receiveShadow>
+          <meshPhysicalMaterial color="#FFF9EC" roughness={0.26} clearcoat={0.45} clearcoatRoughness={0.2} />
         </RoundedBox>
-        <mesh position={[0, 0.204, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[1.56, 1.56]} />
-          <meshStandardMaterial map={aiTex || undefined} roughness={0.28} />
+        <mesh position={[0, 0, 0.175]}>
+          <planeGeometry args={[1.02, 1.02]} />
+          <meshStandardMaterial map={aiCoreTex || undefined} roughness={0.28} />
         </mesh>
       </group>
 
-      {/* Orbiting Micro Gold Sparkle Diamonds */}
-      <group ref={sparkRef} position={[0.05, 0.72, -0.05]}>
-        {[
-          [0.95, 0, 0.35],
-          [-0.85, 0.12, -0.55],
-          [0.2, 0.2, -0.95],
-        ].map(([sx, sy, sz], i) => (
-          <mesh key={i} position={[sx, sy, sz]} rotation={[0.4, 0.7, 0.2]}>
-            <octahedronGeometry args={[0.08, 0]} />
-            <meshStandardMaterial color="#F4D76B" emissive="#F4D76B" emissiveIntensity={0.25} roughness={0.2} />
+      {/* Emerging Layered Website Section & Contextual AI Suggestion Cards */}
+      <group ref={floatCardsRef}>
+        {/* Generated Editorial Website Section Card */}
+        <group position={[0.62, 0.26, -0.12]} rotation={[-0.04, -0.24, 0.02]}>
+          <RoundedBox args={[1.82, 1.28, 0.06]} radius={0.1} smoothness={4} castShadow>
+            <meshStandardMaterial color="#FFFDF7" roughness={0.28} />
+          </RoundedBox>
+          <mesh position={[0, 0, 0.034]}>
+            <planeGeometry args={[1.7, 1.18]} />
+            <meshStandardMaterial map={layoutTex || undefined} roughness={0.26} />
           </mesh>
-        ))}
+        </group>
+
+        {/* Secondary Butter Yellow Theme Output Card Backing */}
+        <RoundedBox
+          args={[1.55, 1.08, 0.05]}
+          radius={0.1}
+          position={[0.78, 0.08, -0.42]}
+          rotation={[0, -0.28, -0.04]}
+          castShadow
+        >
+          <meshStandardMaterial color="#F4D76B" roughness={0.32} />
+        </RoundedBox>
+
+        {/* Floating SEO Tags Pill */}
+        <group position={[-0.45, 0.92, -0.15]} rotation={[0.05, 0.18, 0]}>
+          <RoundedBox args={[1.06, 0.36, 0.05]} radius={0.09} castShadow>
+            <meshStandardMaterial color="#FFFDF7" roughness={0.3} />
+          </RoundedBox>
+          <mesh position={[0, 0, 0.028]}>
+            <planeGeometry args={[0.98, 0.31]} />
+            <meshStandardMaterial map={seoChipTex || undefined} roughness={0.3} />
+          </mesh>
+        </group>
+
+        {/* Floating Bio Rewrite Pill */}
+        <group position={[0.95, -0.3, 0.42]} rotation={[-0.08, -0.22, 0]}>
+          <RoundedBox args={[1.06, 0.36, 0.05]} radius={0.09} castShadow>
+            <meshStandardMaterial color="#FFFDF7" roughness={0.3} />
+          </RoundedBox>
+          <mesh position={[0, 0, 0.028]}>
+            <planeGeometry args={[0.98, 0.31]} />
+            <meshStandardMaterial map={bioChipTex || undefined} roughness={0.3} />
+          </mesh>
+        </group>
+
+        {/* Subtle Architectural Olive Sphere Accent Grounded on Plinth */}
+        <mesh position={[-1.08, -0.34, 0.65]} castShadow>
+          <sphereGeometry args={[0.17, 28, 28]} />
+          <meshStandardMaterial color="#777B52" roughness={0.42} />
+        </mesh>
       </group>
     </group>
   );
@@ -347,10 +425,10 @@ export const AiTilesScene: React.FC = () => {
         </div>
       }
     >
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.68, 4.4], fov: 37 }} gl={{ alpha: true, antialias: true }}>
+      <Canvas shadows dpr={[1, 2]} camera={{ position: [0.15, 0.52, 4.45], fov: 36 }} gl={{ alpha: true, antialias: true }}>
         <StudioLighting />
-        <AiTilesRig reducedMotion={reducedMotion} />
-        <ContactShadows position={[0, -0.95, 0]} opacity={0.28} scale={5.5} blur={2.4} far={2.5} color="#191A16" />
+        <AiWorkspaceRig reducedMotion={reducedMotion} />
+        <ContactShadows position={[0, -0.78, 0]} opacity={0.3} scale={6} blur={2.4} far={2.4} color="#191A16" />
       </Canvas>
     </Safe3DContainer>
   );
