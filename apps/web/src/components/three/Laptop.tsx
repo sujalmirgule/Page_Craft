@@ -355,33 +355,100 @@ function createPagecraftEditorTexture(): THREE.CanvasTexture | null {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   return texture;
 }
 
+function createRoundedSlabGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  cornerRadius: number,
+  bevelSize = 0.004
+): THREE.BufferGeometry {
+  const innerW = Math.max(0.02, width - bevelSize * 2);
+  const innerD = Math.max(0.02, depth - bevelSize * 2);
+  const r = Math.min(cornerRadius, innerW * 0.45, innerD * 0.45);
+  const shape = new THREE.Shape();
+  shape.moveTo(-innerW / 2 + r, -innerD / 2);
+  shape.lineTo(innerW / 2 - r, -innerD / 2);
+  shape.quadraticCurveTo(innerW / 2, -innerD / 2, innerW / 2, -innerD / 2 + r);
+  shape.lineTo(innerW / 2, innerD / 2 - r);
+  shape.quadraticCurveTo(innerW / 2, innerD / 2, innerW / 2 - r, innerD / 2);
+  shape.lineTo(-innerW / 2 + r, innerD / 2);
+  shape.quadraticCurveTo(-innerW / 2, innerD / 2, -innerW / 2, innerD / 2 - r);
+  shape.lineTo(-innerW / 2, -innerD / 2 + r);
+  shape.quadraticCurveTo(-innerW / 2, -innerD / 2, -innerW / 2 + r, -innerD / 2);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.002, height - bevelSize * 2),
+    bevelEnabled: true,
+    bevelThickness: bevelSize,
+    bevelSize,
+    bevelSegments: 2,
+  });
+  // Rotate so extrusion lies vertically; center vertically in [0 .. height]
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  if (geo.boundingBox) {
+    geo.translate(0, -geo.boundingBox.min.y, 0);
+  }
+  return geo;
+}
+
 /**
- * Generates an instanced per-keycap array inside a sculpted keyboard deck so the
- * keyboard unmistakably reads as a precision physical hardware keyboard.
+ * Generates an instanced per-keycap array with strictly bounded beveled geometry
+ * inside a sunken jet-black well so every row (function row, numbers, QWERTY, home,
+ * shift, modifiers, spacebar, and inverted-T arrows) has unmistakable physical gaps.
  */
 const KeyboardKeysGrid: React.FC = () => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
+  // Bounded unit keycap geometry fitting strictly inside [-0.48..0.48] in X/Z and [0..1] in Y
+  const unitKeyGeo = useMemo(() => {
+    const inner = 0.82;
+    const r = 0.12;
+    const shape = new THREE.Shape();
+    shape.moveTo(-inner / 2 + r, -inner / 2);
+    shape.lineTo(inner / 2 - r, -inner / 2);
+    shape.quadraticCurveTo(inner / 2, -inner / 2, inner / 2, -inner / 2 + r);
+    shape.lineTo(inner / 2, inner / 2 - r);
+    shape.quadraticCurveTo(inner / 2, inner / 2, inner / 2 - r, inner / 2);
+    shape.lineTo(-inner / 2 + r, inner / 2);
+    shape.quadraticCurveTo(-inner / 2, inner / 2, -inner / 2, inner / 2 - r);
+    shape.lineTo(-inner / 2, -inner / 2 + r);
+    shape.quadraticCurveTo(-inner / 2, -inner / 2, -inner / 2 + r, -inner / 2);
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.72,
+      bevelEnabled: true,
+      bevelThickness: 0.14,
+      bevelSize: 0.075,
+      bevelSegments: 2,
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.computeBoundingBox();
+    if (geo.boundingBox) {
+      geo.translate(0, -geo.boundingBox.min.y, 0);
+    }
+    return geo;
+  }, []);
+
   const keyTransforms = useMemo(() => {
-    const transforms: Array<{ x: number; z: number; w: number; d: number }> = [];
-    const wellW = 2.72;
+    const transforms: Array<{ x: number; z: number; w: number; d: number; yScale?: number }> = [];
+    const wellW = 2.74;
+    const gap = 0.028;
     const rows = [
-      { z: -0.66, d: 0.085, specs: Array(14).fill(1) }, // Function row
-      { z: -0.49, d: 0.135, specs: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.45] }, // Number row
-      { z: -0.32, d: 0.135, specs: [1.45, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }, // QWERTY
-      { z: -0.15, d: 0.135, specs: [1.7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.75] }, // Home row
-      { z: 0.02, d: 0.135, specs: [2.1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.35] }, // Shift row
-      { z: 0.19, d: 0.145, specs: [1.1, 1.1, 1.25, 5.4, 1.25, 1.1, 1.0, 1.0, 1.0] }, // Space & arrows
+      { z: -0.68, d: 0.088, specs: Array(14).fill(1) }, // Function row
+      { z: -0.50, d: 0.132, specs: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.55] }, // Number row
+      { z: -0.32, d: 0.132, specs: [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.05] }, // QWERTY
+      { z: -0.14, d: 0.132, specs: [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.85] }, // Home row
+      { z: 0.04, d: 0.132, specs: [2.2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.35] }, // Shift row
     ];
 
     rows.forEach((row) => {
       const units = row.specs.reduce((acc, s) => acc + s, 0);
       const gaps = row.specs.length - 1;
-      const gap = 0.022;
       const unitW = (wellW - gaps * gap) / units;
       let cursorX = -wellW / 2;
       row.specs.forEach((span) => {
@@ -391,6 +458,24 @@ const KeyboardKeysGrid: React.FC = () => {
       });
     });
 
+    // Bottom modifier row + Spacebar + inverted-T Arrow cluster
+    const bottomSpecs = [1.05, 1.05, 1.05, 1.32, 5.2, 1.32, 1.05, 1.0, 1.0, 1.0];
+    const bottomUnits = bottomSpecs.reduce((acc, s) => acc + s, 0);
+    const bottomUnitW = (wellW - (bottomSpecs.length - 1) * gap) / bottomUnits;
+    let bx = -wellW / 2;
+    bottomSpecs.forEach((span, idx) => {
+      const w = span * bottomUnitW;
+      if (idx === 8) {
+        transforms.push({ x: bx + w / 2, z: 0.19, w, d: 0.06, yScale: 0.028 });
+        transforms.push({ x: bx + w / 2, z: 0.264, w, d: 0.06, yScale: 0.028 });
+      } else if (idx === 7 || idx === 9) {
+        transforms.push({ x: bx + w / 2, z: 0.26, w, d: 0.066, yScale: 0.028 });
+      } else {
+        transforms.push({ x: bx + w / 2, z: 0.225, w, d: 0.14 });
+      }
+      bx += w + gap;
+    });
+
     return transforms;
   }, []);
 
@@ -398,23 +483,25 @@ const KeyboardKeysGrid: React.FC = () => {
     if (!meshRef.current) return;
     const dummy = new THREE.Object3D();
     keyTransforms.forEach((k, idx) => {
-      dummy.position.set(k.x, 0.056, k.z);
-      dummy.scale.set(k.w, 0.024, k.d);
+      // Deck top aluminum = 0.056; dark well floor = 0.065; keys rise from 0.062 to ~0.098
+      dummy.position.set(k.x, 0.062, k.z);
+      dummy.scale.set(k.w, k.yScale ?? 0.036, k.d);
       dummy.updateMatrix();
       meshRef.current!.setMatrixAt(idx, dummy.matrix);
     });
     meshRef.current.instanceMatrix.needsUpdate = true;
+    meshRef.current.computeBoundingSphere();
   }, [keyTransforms]);
 
   return (
     <instancedMesh
       ref={meshRef}
-      args={[undefined, undefined, keyTransforms.length]}
+      args={[unitKeyGeo, undefined, keyTransforms.length]}
+      frustumCulled={false}
       castShadow
       receiveShadow
     >
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color="#1F201B" roughness={0.55} metalness={0.18} />
+      <meshStandardMaterial color="#30322B" roughness={0.44} metalness={0.18} />
     </instancedMesh>
   );
 };
@@ -422,7 +509,7 @@ const KeyboardKeysGrid: React.FC = () => {
 export const HeroLaptopModel: React.FC = () => {
   const screenTexture = useMemo(() => createPagecraftEditorTexture(), []);
 
-  // Precision beveled unibody base slab
+  // Precision beveled unibody base slab (top sits at y = +0.056 when mounted at y=0.038)
   const deckBaseGeometry = useMemo(() => {
     const W = 3.32;
     const D = 2.26;
@@ -448,6 +535,11 @@ export const HeroLaptopModel: React.FC = () => {
     geo.rotateX(Math.PI / 2);
     return geo;
   }, []);
+
+  const keyboardCollarGeo = useMemo(() => createRoundedSlabGeometry(2.88, 0.008, 1.15, 0.04, 0.002), []);
+  const keyboardTrayGeo = useMemo(() => createRoundedSlabGeometry(2.82, 0.01, 1.09, 0.035, 0.002), []);
+  const trackpadRimGeo = useMemo(() => createRoundedSlabGeometry(1.22, 0.008, 0.75, 0.045, 0.002), []);
+  const trackpadGlassGeo = useMemo(() => createRoundedSlabGeometry(1.18, 0.011, 0.71, 0.04, 0.002), []);
 
   // Precision rounded display lid with thin bezel lip
   const lidBackGeometry = useMemo(() => {
@@ -475,10 +567,10 @@ export const HeroLaptopModel: React.FC = () => {
   }, []);
 
   return (
-    <group position={[0.12, -0.52, 0.25]} rotation={[0.04, -0.34, 0]}>
-      {/* CNC Brushed Aluminum Unibody Bottom Chassis */}
-      <mesh geometry={deckBaseGeometry} position={[0, 0.042, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#DFDDD5" metalness={0.78} roughness={0.26} />
+    <group position={[0.12, -0.5, 0.26]} rotation={[0.075, -0.34, 0]}>
+      {/* CNC Brushed Aluminum Unibody Bottom Chassis (top deck surface at y=+0.056) */}
+      <mesh geometry={deckBaseGeometry} position={[0, 0.038, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#E6E3DA" metalness={0.76} roughness={0.25} />
       </mesh>
 
       {/* Dark Precision Foot Pads under Chassis */}
@@ -488,7 +580,7 @@ export const HeroLaptopModel: React.FC = () => {
         [-1.38, 0.88],
         [1.38, 0.88],
       ].map(([fx, fz], i) => (
-        <mesh key={i} position={[fx, -0.05, fz]}>
+        <mesh key={i} position={[fx, -0.056, fz]}>
           <cylinderGeometry args={[0.09, 0.09, 0.014, 16]} />
           <meshStandardMaterial color="#242520" roughness={0.85} />
         </mesh>
@@ -496,49 +588,68 @@ export const HeroLaptopModel: React.FC = () => {
 
       {/* Side USB-C Thunderbolt Ports Detail on Left Side Edge */}
       {[-0.65, -0.45].map((pz, i) => (
-        <RoundedBox key={i} args={[0.02, 0.022, 0.09]} radius={0.008} position={[-1.675, 0.004, pz]}>
+        <RoundedBox key={i} args={[0.02, 0.022, 0.09]} radius={0.008} position={[-1.675, 0.002, pz]}>
           <meshStandardMaterial color="#23241F" metalness={0.8} roughness={0.3} />
         </RoundedBox>
       ))}
 
       {/* Front Lid-Opening Thumb Scoop Lip */}
-      <RoundedBox args={[0.58, 0.022, 0.05]} radius={0.008} position={[0, 0.045, 1.11]}>
-        <meshStandardMaterial color="#C8C4B8" metalness={0.6} roughness={0.35} />
+      <RoundedBox args={[0.58, 0.018, 0.05]} radius={0.008} position={[0, 0.05, 1.115]}>
+        <meshStandardMaterial color="#B9B5A8" metalness={0.62} roughness={0.35} />
       </RoundedBox>
 
-      {/* Anodized Recessed Keyboard Well */}
-      <RoundedBox args={[2.84, 0.02, 1.1]} radius={0.03} position={[0, 0.048, -0.24]} receiveShadow>
-        <meshStandardMaterial color="#CECAC0" metalness={0.45} roughness={0.52} />
-      </RoundedBox>
+      {/* Left & Right Precision Laser-Perforated Speaker Grilles */}
+      {[-1.51, 1.51].map((sx, idx) => (
+        <RoundedBox key={idx} args={[0.14, 0.004, 1.02]} radius={0.002} position={[sx, 0.057, -0.22]}>
+          <meshStandardMaterial color="#B5B1A4" metalness={0.4} roughness={0.68} />
+        </RoundedBox>
+      ))}
 
-      {/* Individual Instanced Keyboard Keys */}
+      {/* Dark Anodized Keyboard Frame Collar + Deep Jet-Black Key Well */}
+      <mesh geometry={keyboardCollarGeo} position={[0, 0.052, -0.22]} receiveShadow>
+        <meshStandardMaterial color="#ABA79B" metalness={0.55} roughness={0.42} />
+      </mesh>
+      <mesh geometry={keyboardTrayGeo} position={[0, 0.055, -0.22]} receiveShadow>
+        <meshStandardMaterial color="#121310" roughness={0.82} metalness={0.08} />
+      </mesh>
+
+      {/* Individual Instanced Chamfered 3D Keyboard Keys */}
       <KeyboardKeysGrid />
 
-      {/* Force-Touch Matte Glass Trackpad + Thin Chamfer Border */}
-      <RoundedBox args={[1.18, 0.012, 0.72]} radius={0.03} position={[0, 0.053, 0.68]} receiveShadow>
-        <meshStandardMaterial color="#D5D1C5" metalness={0.55} roughness={0.32} />
-      </RoundedBox>
+      {/* Trackpad Chamfer Surround Bezel + Force-Touch Satin Glass Surface */}
+      <mesh geometry={trackpadRimGeo} position={[0, 0.052, 0.695]} receiveShadow>
+        <meshStandardMaterial color="#959185" metalness={0.65} roughness={0.35} />
+      </mesh>
+      <mesh geometry={trackpadGlassGeo} position={[0, 0.055, 0.695]} receiveShadow>
+        <meshPhysicalMaterial
+          color="#C5C0B2"
+          metalness={0.32}
+          roughness={0.26}
+          clearcoat={0.35}
+          clearcoatRoughness={0.22}
+        />
+      </mesh>
 
-      {/* Articulated Titanium Barrel Hinge Assembly */}
-      <group position={[0, 0.058, -1.07]}>
+      {/* Articulated Titanium Barrel Hinge Assembly Connecting Base & Display */}
+      <group position={[0, 0.072, -1.07]}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.044, 0.044, 2.38, 24]} />
-          <meshStandardMaterial color="#23241F" metalness={0.75} roughness={0.28} />
+          <cylinderGeometry args={[0.048, 0.048, 2.38, 24]} />
+          <meshStandardMaterial color="#1F201B" metalness={0.75} roughness={0.26} />
         </mesh>
         {/* Side Aluminum Hinge Clutch Caps */}
         {[-1.34, 1.34].map((hx, idx) => (
           <mesh key={idx} position={[hx, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.046, 0.046, 0.24, 20]} />
-            <meshStandardMaterial color="#CFCCC2" metalness={0.82} roughness={0.24} />
+            <cylinderGeometry args={[0.05, 0.05, 0.24, 20]} />
+            <meshStandardMaterial color="#D6D2C8" metalness={0.84} roughness={0.22} />
           </mesh>
         ))}
       </group>
 
       {/* Slim Display Lid Pivoted Open (~106 deg) */}
-      <group position={[0, 0.068, -1.08]} rotation={[-0.26, 0, 0]}>
+      <group position={[0, 0.08, -1.08]} rotation={[-0.24, 0, 0]}>
         {/* Aluminum Outer Shell Lid */}
         <mesh geometry={lidBackGeometry} position={[0, 0, -0.045]} castShadow>
-          <meshStandardMaterial color="#DDDAD0" metalness={0.78} roughness={0.26} />
+          <meshStandardMaterial color="#E2DFD6" metalness={0.78} roughness={0.24} />
         </mesh>
 
         {/* Ultra-Thin Matte Black Display Bezel Frame */}
@@ -558,7 +669,7 @@ export const HeroLaptopModel: React.FC = () => {
             map={screenTexture || undefined}
             emissive="#FFF8E8"
             emissiveMap={screenTexture || undefined}
-            emissiveIntensity={0.24}
+            emissiveIntensity={0.3}
             roughness={0.14}
             metalness={0.04}
           />

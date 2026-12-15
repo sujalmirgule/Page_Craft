@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { HeroLaptopModel } from './Laptop';
@@ -13,6 +13,10 @@ import {
 const AnimatedHeroRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }) => {
   const groupRef = useRef<THREE.Group>(null);
   const startTimeRef = useRef<number | null>(null);
+  const { size } = useThree();
+  const isCompactCanvas = size.width < 460;
+  const responsiveScale = isCompactCanvas ? 0.8 : 0.94;
+  const responsiveX = isCompactCanvas ? -0.14 : 0;
 
   useFrame((state) => {
     if (!groupRef.current) return;
@@ -52,7 +56,7 @@ const AnimatedHeroRig: React.FC<{ reducedMotion: boolean }> = ({ reducedMotion }
   });
 
   return (
-    <group ref={groupRef} scale={0.94}>
+    <group ref={groupRef} scale={responsiveScale} position={[responsiveX, -0.14, 0]}>
       <ArchitecturalObjects />
       <HeroLaptopModel />
     </group>
@@ -97,7 +101,7 @@ export const HeroScene: React.FC = () => {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [0.42, 1.24, 5.45], fov: 35 }}
+        camera={{ position: [0.44, 1.62, 5.32], fov: 35 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
         <StudioLighting />
