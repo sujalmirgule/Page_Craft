@@ -10,26 +10,42 @@ export const Hero: React.FC = () => {
   const [demoOpen, setDemoOpen] = useState(false);
 
   return (
-    <section id="product" className="relative overflow-hidden bg-[#FFF8E8] pt-8 pb-16 sm:pt-12 sm:pb-24">
-      {/* Subtle architectural warm sun glow behind 3D canvas */}
+    <section
+      id="product"
+      className="relative overflow-hidden bg-[#FFF8E8] pt-8 pb-16 sm:pt-12 sm:pb-24"
+    >
+      {/* Supplied Sunlit Architectural Environment Background */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-[-10%] w-[640px] h-[640px] rounded-full bg-[#F4D76B]/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-[-8%] w-[460px] h-[460px] rounded-full bg-[#E7E0D0]/55 blur-3xl"
+        className="pointer-events-none absolute inset-0 bg-no-repeat bg-cover bg-[position:78%_center] sm:bg-[position:right_center] opacity-95"
+        style={{ backgroundImage: "url('/assets/hero-environment.jpg')" }}
       />
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center relative z-10">
-        {/* Left Editorial Copy */}
+      {/* Restrained Vanilla Cream readability gradient (left-side typography contrast only, preserving right architectural arches & foliage) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(92deg, rgba(255,248,232,0.96) 0%, rgba(255,248,232,0.88) 34%, rgba(255,248,232,0.28) 60%, rgba(255,248,232,0.02) 100%)',
+        }}
+      />
+
+      {/* Soft cream bottom blend into the Benefits tray */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FFF8E8] via-[#FFF8E8]/70 to-transparent"
+      />
+
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center relative z-10">
+        {/* Left Editorial Typography */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, ease: 'easeOut' }}
           className="lg:col-span-5 space-y-6"
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-xs font-medium text-[#191A16]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7]/95 text-xs font-medium text-[#191A16] shadow-sm">
             <Sparkles className="w-3.5 h-3.5 text-[#777B52]" />
             <span>AI-Powered Visual Website Studio</span>
           </div>
@@ -42,7 +58,7 @@ export const Hero: React.FC = () => {
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-[#4D4F40] leading-relaxed max-w-lg">
+          <p className="text-base sm:text-lg text-[#383A2F] leading-relaxed max-w-lg">
             Turn your ideas into beautiful, professional websites with a visual editor and the power of AI. Design freely, build faster, and publish with confidence.
           </p>
 
@@ -57,7 +73,7 @@ export const Hero: React.FC = () => {
             <button
               type="button"
               onClick={() => setDemoOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] hover:border-[#777B52] text-[#191A16] font-medium text-sm transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7]/95 hover:border-[#777B52] text-[#191A16] font-medium text-sm transition-colors shadow-sm"
             >
               <span className="w-5 h-5 rounded-full bg-[#191A16] text-[#FFF8E8] inline-flex items-center justify-center">
                 <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
@@ -66,7 +82,7 @@ export const Hero: React.FC = () => {
             </button>
           </div>
 
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-[#4D4F40]">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-semibold text-[#383A2F]">
             {['No Code', 'AI Assistant', 'Real-time Collaboration'].map((item) => (
               <li key={item} className="inline-flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-[#777B52]" />
@@ -76,12 +92,12 @@ export const Hero: React.FC = () => {
           </ul>
         </motion.div>
 
-        {/* Right Interactive 3D Hero Stage */}
+        {/* Right Interactive 3D Metallic Laptop Scene */}
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="lg:col-span-7"
+          className="lg:col-span-7 drop-shadow-[0_24px_45px_rgba(25,26,22,0.12)]"
         >
           <HeroScene />
         </motion.div>

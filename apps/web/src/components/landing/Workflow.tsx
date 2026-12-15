@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, Check, Layers, PenTool, Rocket, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Layers, PenTool, Plus, Rocket, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 
 const LazyCollaborationScene = lazy(() =>
@@ -78,7 +78,7 @@ export const Workflow: React.FC = () => {
         >
           <Suspense
             fallback={
-              <div className="w-full h-[290px] sm:h-[340px] rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] animate-pulse" />
+              <div className="w-full h-[300px] sm:h-[360px] rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] animate-pulse" />
             }
           >
             <LazyCollaborationScene />
@@ -92,33 +92,43 @@ export const Workflow: React.FC = () => {
           transition={{ duration: 0.55 }}
           className="lg:col-span-6 space-y-5"
         >
-          <span className="inline-block px-3 py-1 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-[#777B52] text-[11px] font-bold uppercase tracking-wider">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#F4D76B] text-[#191A16] text-[11px] font-bold uppercase tracking-wider">
             Collaboration
           </span>
           <h2 className="font-editorial text-4xl sm:text-5xl text-[#191A16] leading-[1.08]">
             Build together.
           </h2>
           <p className="text-sm sm:text-base text-[#4D4F40] leading-relaxed max-w-xl">
-            Invite your team, assign fine-grained Owner, Editor, or Viewer permissions, and work together simultaneously over real-time CRDT WebSocket synchronization.
+            Invite your team, assign fine-grained Owner, Editor, or Viewer permissions, and co-edit websites together in real time over CRDT WebSocket synchronization.
           </p>
+
+          {/* Team Role Badges + Invite Pill matching Reference */}
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <div className="flex -space-x-2">
+            <div className="flex items-center -space-x-2">
               {[
-                { label: 'OW', bg: '#777B52', color: '#FFF8E8' },
-                { label: 'ED', bg: '#F4D76B', color: '#191A16' },
-                { label: 'VW', bg: '#E7E0D0', color: '#191A16' },
+                { label: 'Owner', code: 'OW', bg: '#777B52', color: '#FFF8E8' },
+                { label: 'Editor', code: 'ED', bg: '#F4D76B', color: '#191A16' },
+                { label: 'Viewer', code: 'VW', bg: '#E7E0D0', color: '#191A16' },
               ].map((badge) => (
                 <span
-                  key={badge.label}
-                  className="w-9 h-9 rounded-full border-2 border-[#FFF8E8] flex items-center justify-center text-[11px] font-bold shadow-sm"
+                  key={badge.code}
+                  title={badge.label}
+                  className="w-10 h-10 rounded-full border-2 border-[#FFF8E8] flex items-center justify-center text-[11px] font-bold shadow-sm"
                   style={{ backgroundColor: badge.bg, color: badge.color }}
                 >
-                  {badge.label}
+                  {badge.code}
                 </span>
               ))}
+              <Link
+                to={user ? '/dashboard' : '/register'}
+                title="Invite team collaborator"
+                className="w-10 h-10 rounded-full border-2 border-dashed border-[#777B52] bg-[#FFFDF7] text-[#191A16] flex items-center justify-center hover:bg-[#F4D76B] transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+              </Link>
             </div>
             <span className="text-xs font-medium text-[#4D4F40]">
-              Role-isolated multi-tenant workspaces with presence tracking
+              Role-isolated multi-tenant workspaces with live presence
             </span>
           </div>
         </motion.div>
@@ -136,7 +146,7 @@ export const Workflow: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {WORKFLOW_STEPS.map((item, idx) => {
             const Icon = item.icon;
             return (
@@ -146,14 +156,19 @@ export const Workflow: React.FC = () => {
               >
                 <div className="flex items-center justify-between">
                   <span className="font-editorial text-2xl text-[#777B52]">{item.step}</span>
-                  <div className="w-9 h-9 rounded-xl bg-[#F4D76B]/60 flex items-center justify-center text-[#191A16]">
+                  <div className="w-9 h-9 rounded-xl bg-[#F4D76B]/65 flex items-center justify-center text-[#191A16]">
                     <Icon className="w-4 h-4" />
                   </div>
                 </div>
                 <h3 className="font-semibold text-base text-[#191A16]">{item.title}</h3>
                 <p className="text-xs sm:text-sm text-[#4D4F40] leading-relaxed">{item.desc}</p>
                 {idx < WORKFLOW_STEPS.length - 1 && (
-                  <ArrowRight className="hidden lg:block w-4 h-4 text-[#777B52]/60 absolute top-7 -right-3.5 z-10 bg-[#FFF8E8] rounded-full" />
+                  <span
+                    aria-hidden="true"
+                    className="hidden lg:inline-flex w-6 h-6 items-center justify-center rounded-full border border-[#E7E0D0] bg-[#FFF8E8] text-[#777B52] absolute top-1/2 -right-4 -translate-y-1/2 z-10 shadow-sm"
+                  >
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
                 )}
               </div>
             );
@@ -177,7 +192,7 @@ export const Workflow: React.FC = () => {
               className={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between gap-6 ${
                 plan.highlight
                   ? 'border-[#191A16] bg-[#FFFDF7] shadow-lg'
-                  : 'border-[#E7E0D0] bg-[#FFFDF7]/70'
+                  : 'border-[#E7E0D0] bg-[#FFFDF7]/75'
               }`}
             >
               <div className="space-y-4">

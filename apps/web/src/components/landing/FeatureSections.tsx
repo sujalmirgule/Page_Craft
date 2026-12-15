@@ -17,13 +17,17 @@ const TEMPLATES = [
     role: 'Product & Brand Designer',
     bg: '#FFFDF7',
     accent: '#F4D76B',
+    archSky: '#DCE6EE',
+    archStone: '#EFE3C8',
     tag: 'Light Editorial',
   },
   {
     name: 'Sage Architect',
     role: 'Systems & Creative Director',
-    bg: '#EAE4D2',
+    bg: '#EFE7D4',
     accent: '#777B52',
+    archSky: '#F7EBD1',
+    archStone: '#777B52',
     tag: 'Minimal Stone',
   },
   {
@@ -31,6 +35,8 @@ const TEMPLATES = [
     role: 'Principal Software Engineer',
     bg: '#191A16',
     accent: '#F4D76B',
+    archSky: '#2E3028',
+    archStone: '#F4D76B',
     dark: true,
     tag: 'High Contrast',
   },
@@ -39,12 +45,14 @@ const TEMPLATES = [
     role: 'Independent Researcher',
     bg: '#FFF8E8',
     accent: '#777B52',
+    archSky: '#DCE6EE',
+    archStone: '#E7E0D0',
     tag: 'Multi-Page',
   },
 ];
 
 const SceneSkeleton: React.FC = () => (
-  <div className="w-full h-[290px] sm:h-[340px] rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] animate-pulse" />
+  <div className="w-full h-[300px] sm:h-[360px] rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] animate-pulse" />
 );
 
 export const FeatureSections: React.FC = () => {
@@ -146,18 +154,18 @@ export const FeatureSections: React.FC = () => {
         </motion.div>
       </div>
 
-      {/* SECTION 6: Professional Templates */}
+      {/* SECTION 6: Professional Templates (Architectural Website Previews) */}
       <section id="templates" className="pt-4 space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2 max-w-xl">
-            <span className="inline-block px-3 py-1 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-[#777B52] text-[11px] font-bold uppercase tracking-wider">
-              Templates & Reusable Designs
+            <span className="inline-block px-3 py-1 rounded-full bg-[#F4D76B] text-[#191A16] text-[11px] font-bold uppercase tracking-wider">
+              Templates
             </span>
             <h2 className="font-editorial text-4xl sm:text-5xl text-[#191A16] leading-[1.08]">
               Professional templates for every idea.
             </h2>
             <p className="text-sm sm:text-base text-[#4D4F40]">
-              Start from curated Reusable Designs without locking your data. Customize freely or clone community Showcase layouts into independent copies.
+              Start from curated Reusable Designs without locking your content. Clone into independent copies or explore the community Showcase.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -183,16 +191,16 @@ export const FeatureSections: React.FC = () => {
             <Link
               key={tpl.name}
               to={user ? '/designs' : '/register'}
-              className="group rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 flex flex-col justify-between gap-4 hover:border-[#777B52] hover:shadow-lg transition-all"
+              className="group rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 flex flex-col justify-between gap-4 hover:border-[#777B52] hover:-translate-y-1 hover:shadow-xl transition-all"
             >
-              {/* Miniature Editorial Browser Frame */}
+              {/* Crisp Architectural Website Preview Frame */}
               <div
-                className="h-44 rounded-2xl border border-[#E7E0D0]/80 p-4 flex flex-col justify-between relative overflow-hidden"
+                className="h-48 rounded-2xl border border-[#E7E0D0]/80 p-4 flex flex-col justify-between relative overflow-hidden"
                 style={{ backgroundColor: tpl.bg }}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between relative z-10">
                   <span
-                    className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                    className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
                     style={{
                       backgroundColor: tpl.accent,
                       color: tpl.accent === '#777B52' ? '#FFF8E8' : '#191A16',
@@ -200,27 +208,44 @@ export const FeatureSections: React.FC = () => {
                   >
                     {tpl.tag}
                   </span>
-                  <div className="flex gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-30" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-30" />
+                  <div className="flex gap-1 opacity-50">
+                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
                   </div>
                 </div>
-                <div>
-                  <div
-                    className="font-editorial text-2xl leading-tight"
-                    style={{ color: tpl.dark ? '#FFF8E8' : '#191A16' }}
-                  >
-                    {tpl.name}
+
+                {/* Inner Editorial Headline & Arch Artwork Silhouette */}
+                <div className="grid grid-cols-12 items-end gap-2 relative z-10 my-1">
+                  <div className="col-span-7 space-y-1.5">
+                    <div
+                      className="font-editorial text-2xl leading-[1.05]"
+                      style={{ color: tpl.dark ? '#FFF8E8' : '#191A16' }}
+                    >
+                      {tpl.name}
+                    </div>
+                    <div
+                      className="h-1.5 w-16 rounded-full"
+                      style={{ backgroundColor: tpl.accent }}
+                    />
                   </div>
-                  <div
-                    className="h-2 w-24 rounded-full mt-2 opacity-60"
-                    style={{ backgroundColor: tpl.accent }}
-                  />
+                  <div className="col-span-5 flex justify-end">
+                    <svg viewBox="0 0 80 86" className="w-16 h-16">
+                      <path
+                        d="M12 86V42C12 24 25 10 40 10C55 10 68 24 68 42V86H12Z"
+                        fill={tpl.archStone}
+                      />
+                      <path
+                        d="M23 86V44C23 32 30.5 22 40 22C49.5 22 57 32 57 44V86H23Z"
+                        fill={tpl.archSky}
+                      />
+                    </svg>
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  <div className="h-8 rounded-lg opacity-20" style={{ backgroundColor: tpl.dark ? '#FFF8E8' : '#777B52' }} />
-                  <div className="h-8 rounded-lg opacity-35" style={{ backgroundColor: tpl.accent }} />
-                  <div className="h-8 rounded-lg opacity-20" style={{ backgroundColor: tpl.dark ? '#FFF8E8' : '#777B52' }} />
+
+                <div className="grid grid-cols-3 gap-1.5 relative z-10">
+                  <div className="h-7 rounded-lg opacity-25" style={{ backgroundColor: tpl.dark ? '#FFF8E8' : '#777B52' }} />
+                  <div className="h-7 rounded-lg opacity-45" style={{ backgroundColor: tpl.accent }} />
+                  <div className="h-7 rounded-lg opacity-25" style={{ backgroundColor: tpl.dark ? '#FFF8E8' : '#777B52' }} />
                 </div>
               </div>
 

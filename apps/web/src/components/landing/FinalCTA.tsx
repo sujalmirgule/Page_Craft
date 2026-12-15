@@ -8,35 +8,67 @@ export const FinalCTA: React.FC = () => {
 
   return (
     <section aria-label="Get started" className="max-w-7xl mx-auto px-5 sm:px-8 pt-6 pb-16">
-      <div className="relative overflow-hidden rounded-[2rem] bg-[#777B52] text-[#FFF8E8] px-6 py-16 sm:px-14 sm:py-20 shadow-xl">
-        {/* Left & Right Sculptural Cream Limestone Arch Echoes */}
+      <div
+        className="relative overflow-hidden rounded-[2rem] text-[#FFF8E8] px-6 py-16 sm:px-14 sm:py-20 shadow-xl"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 0%, rgba(255,248,232,0.12), transparent 55%), linear-gradient(135deg, #777B52 0%, #6A6E47 55%, #5D613E 100%)',
+        }}
+      >
+        {/* Left Dimensional Travertine Arch + Steps + Olive Foliage */}
         <svg
           aria-hidden="true"
-          viewBox="0 0 220 260"
-          className="hidden sm:block pointer-events-none absolute -bottom-2 -left-4 w-48 lg:w-56 opacity-90"
+          viewBox="0 0 260 280"
+          className="hidden sm:block pointer-events-none absolute -bottom-2 -left-2 w-52 lg:w-64 drop-shadow-xl"
         >
+          <defs>
+            <linearGradient id="ctaStoneA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#F5EAD3" />
+              <stop offset="100%" stopColor="#DECFAF" />
+            </linearGradient>
+            <linearGradient id="ctaSkyArch" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#DCE6EE" />
+              <stop offset="100%" stopColor="#F6ECD5" />
+            </linearGradient>
+          </defs>
           <path
-            d="M20 260V120C20 65 65 20 120 20C175 20 220 65 220 120V260H176V122C176 91 151 66 120 66C89 66 64 91 64 122V260H20Z"
-            fill="#EFE5D1"
+            d="M28 280V125C28 67 74 20 132 20C190 20 236 67 236 125V280H188V126C188 94 163 68 132 68C101 68 76 94 76 126V280H28Z"
+            fill="url(#ctaStoneA)"
           />
-          <rect x="0" y="220" width="220" height="40" rx="10" fill="#E7DCC4" />
+          <path
+            d="M76 280V126C76 94 101 68 132 68C163 68 188 94 188 126V280H76Z"
+            fill="url(#ctaSkyArch)"
+          />
+          <rect x="6" y="218" width="230" height="28" rx="8" fill="#EFE2C7" />
+          <rect x="0" y="246" width="256" height="34" rx="10" fill="#E3D3B3" />
+          {/* Olive sprig accent */}
+          <path d="M18 232C28 196 48 176 68 164" stroke="#535933" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <ellipse cx="44" cy="186" rx="14" ry="6" transform="rotate(-32 44 186)" fill="#8B915E" />
+          <ellipse cx="64" cy="170" rx="13" ry="5.5" transform="rotate(-12 64 170)" fill="#9CA26B" />
+          <ellipse cx="26" cy="204" rx="12" ry="5.5" transform="rotate(-55 26 204)" fill="#8B915E" />
         </svg>
 
+        {/* Right Architectural Steps, Butter Sphere + Botanical Leaves */}
         <svg
           aria-hidden="true"
-          viewBox="0 0 220 220"
-          className="hidden md:block pointer-events-none absolute -bottom-2 right-0 w-44 lg:w-52 opacity-90"
+          viewBox="0 0 260 250"
+          className="hidden md:block pointer-events-none absolute -bottom-2 right-0 w-52 lg:w-60 drop-shadow-xl"
         >
-          <circle cx="150" cy="80" r="46" fill="#F4D76B" opacity="0.88" />
-          <rect x="40" y="150" width="180" height="30" rx="8" fill="#EFE5D1" />
-          <rect x="10" y="185" width="210" height="35" rx="8" fill="#E7DCC4" />
+          <circle cx="176" cy="86" r="46" fill="#F4D76B" opacity="0.92" />
+          <rect x="64" y="156" width="196" height="32" rx="9" fill="#EFE2C7" />
+          <rect x="24" y="192" width="236" height="36" rx="10" fill="#E3D3B3" />
+          <rect x="0" y="226" width="260" height="30" rx="10" fill="#D8C7A5" />
+          {/* Botanical branch */}
+          <path d="M236 226C216 184 202 152 178 122" stroke="#4D522F" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <ellipse cx="192" cy="144" rx="15" ry="6" transform="rotate(28 192 144)" fill="#9CA26B" />
+          <ellipse cx="212" cy="176" rx="14" ry="6" transform="rotate(42 212 176)" fill="#8B915E" />
         </svg>
 
         <div className="relative z-10 max-w-2xl mx-auto text-center space-y-5">
           <h2 className="font-editorial text-4xl sm:text-5xl lg:text-6xl leading-[1.06] text-[#FFF8E8]">
             Your next great website starts here.
           </h2>
-          <p className="text-sm sm:text-base text-[#FFF8E8]/85 leading-relaxed max-w-lg mx-auto">
+          <p className="text-sm sm:text-base text-[#FFF8E8]/90 leading-relaxed max-w-lg mx-auto">
             Bring your ideas to life with a creative space built for the way you think.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -49,7 +81,7 @@ export const FinalCTA: React.FC = () => {
             </Link>
             <Link
               to="/showcase"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#FFF8E8]/40 bg-[#FFF8E8]/10 hover:bg-[#FFF8E8]/20 text-[#FFF8E8] font-medium text-sm transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#FFF8E8]/45 bg-[#FFF8E8]/10 hover:bg-[#FFF8E8]/20 text-[#FFF8E8] font-medium text-sm transition-colors"
             >
               <span>View Showcase</span>
             </Link>
