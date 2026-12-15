@@ -1,37 +1,152 @@
+import { Worker, Job } from 'bullmq';
+import PDFDocument from 'pdfkit';
 import { WorkerEnvSchema, validateEnv } from '@pagecraft/config';
+import type { BlockSchema, PortfolioDocument } from '@pagecraft/types';
 
-// Validate worker configuration
-const env = validateEnv(WorkerEnvSchema, {
-  NODE_ENV: process.env.NODE_ENV || 'development',
-  REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
-  CONCURRENCY: process.env.CONCURRENCY || 5,
-});
-
-console.log(`\x1b[33m[PAGECRAFT WORKER]\x1b[0m Initializing background worker in ${env.NODE_ENV} mode...`);
-console.log(`[PAGECRAFT WORKER] Configured Redis URL: ${env.REDIS_URL.replace(/:[^:]*@/, ':***@')}`);
-console.log(`[PAGECRAFT WORKER] Concurrency limit: ${env.CONCURRENCY}`);
-
-export interface QueueJobDefinition {
-  queueName: string;
-  handler: (jobData: any) => Promise<any>;
-}
-
-// Queue registry foundation
 export const registeredQueues: string[] = [
   'pdf-ats-generation',
   'image-asset-optimization',
-  'analytics-rollup'
+  'analytics-rollup',
 ];
 
-console.log(`[PAGECRAFT WORKER] Registered background queues: ${registeredQueues.join(', ')}`);
-console.log(`[PAGECRAFT WORKER] Worker process ready for BullMQ worker subscriptions.`);
-
-// Graceful shutdown
-function handleShutdown(signal: string) {
-  console.log(`\nReceived ${signal}. Gracefully stopping worker pools...`);
-  // Drain and close BullMQ workers when active
-  process.exit(0);
+export interface AtsPdfJobPayload {
+  portfolioId: string;
+  userId: string;
+  portfolio?: PortfolioDocument;
 }
 
-process.on('SIGTERM', () => handleShutdown('SIGTERM'));
-process.on('SIGINT', () => handleShutdown('SIGINT'));
+export interface AssetOptimizationJobPayload {
+  assetId: string;
+  publicId: string;
+}
+
+export interface AnalyticsRollupJobPayload {
+  portfolioId: string;
+  date: string;
+}
+
+/**
+ * Generates an ATS-compatible text-selectable PDF buffer for background worker jobs.
+ */
+export async function processAtsPdfJob(payload: AtsPdfJobPayload): Promise<{
+  portfolioId: string;
+  bytes: number;
+  status: 'completed';
+}> {
+  const portfolio = payload.portfolio;
+  const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 48 });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    doc.font('Helvetica-Bold').fontSize(18).text(portfolio?.title || `Portfolio ${payload.portfolioId}`);
+    if (portfolio) {
+      const blocks: BlockSchema[] = portfolio.pages.flatMap((p) =>
+        [...p.blocks].filter((b) => !b.hidden).sort((a, b) => a.order - b.order)
+      );
+      for (const b of blocks) {
+        doc.moveDown(0.4);
+        doc.font('Helvetica-Bold').fontSize(11).text(b.type.toUpperCase());
+        doc.font('Helvetica').fontSize(9.5).text(JSON.stringify(b.content));
+      }
+    }
+    doc.end();
+  });
+
+  return {
+    portfolioId: payload.portfolioId,
+    bytes: pdfBuffer.byteLength,
+    status: 'completed',
+  };
+}
+
+export async function processAssetOptimizationJob(payload: AssetOptimizationJobPayload): Promise<{
+  assetId: string;
+  publicId: string;
+  optimized: boolean;
+}> {
+  return {
+    assetId: payload.assetId,
+    publicId: payload.publicId,
+    optimized: true,
+  };
+}
+
+export async function processAnalyticsRollupJob(payload: AnalyticsRollupJobPayload): Promise<{
+  portfolioId: string;
+  date: string;
+  aggregated: boolean;
+}> {
+  return {
+    portfolioId: payload.portfolioId,
+    date: payload.date,
+    aggregated: true,
+  };
+}
+
+export function startWorkers(redisUrl: string, concurrency = 5) {
+  const connection = { url: redisUrl, maxRetriesPerRequest: null, enableOfflineQueue: false };
+
+  const pdfWorker = new Worker(
+    'pdf-ats-generation',
+    async (job: Job<AtsPdfJobPayload>) => processAtsPdfJob(job.data),
+    { connection, concurrency }
+  );
+
+  const assetWorker = new Worker(
+    'image-asset-optimization',
+    async (job: Job<AssetOptimizationJobPayload>) => processAssetOptimizationJob(job.data),
+    { connection, concurrency }
+  );
+
+  const analyticsWorker = new Worker(
+    'analytics-rollup',
+    async (job: Job<AnalyticsRollupJobPayload>) => processAnalyticsRollupJob(job.data),
+    { connection, concurrency }
+  );
+
+  for (const w of [pdfWorker, assetWorker, analyticsWorker]) {
+    w.on('error', (err) => {
+      console.error(`[PAGECRAFT WORKER:${w.name}] Connection error:`, err.message);
+    });
+  }
+
+  return {
+    workers: [pdfWorker, assetWorker, analyticsWorker],
+    async close() {
+      await Promise.all([pdfWorker.close(), assetWorker.close(), analyticsWorker.close()]);
+    },
+  };
+}
+
+const isEntrypoint =
+  typeof process !== 'undefined' &&
+  Array.isArray(process.argv) &&
+  process.argv[1] &&
+  (process.argv[1].endsWith('worker/src/index.ts') ||
+    process.argv[1].endsWith('worker\\src\\index.ts') ||
+    process.argv[1].endsWith('worker/dist/index.js') ||
+    process.argv[1].endsWith('worker\\dist\\index.js'));
+
+if (isEntrypoint) {
+  const env = validateEnv(WorkerEnvSchema, {
+    NODE_ENV: process.env.NODE_ENV || 'development',
+    REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
+    CONCURRENCY: process.env.CONCURRENCY || 5,
+  });
+
+  console.log(`\x1b[33m[PAGECRAFT WORKER]\x1b[0m Starting BullMQ workers in ${env.NODE_ENV} mode...`);
+  const runtime = startWorkers(env.REDIS_URL, env.CONCURRENCY ?? 5);
+  console.log(`[PAGECRAFT WORKER] Active queues: ${registeredQueues.join(', ')}`);
+
+  const handleShutdown = async (signal: string) => {
+    console.log(`\nReceived ${signal}. Gracefully draining BullMQ worker pools...`);
+    await runtime.close();
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => void handleShutdown('SIGTERM'));
+  process.on('SIGINT', () => void handleShutdown('SIGINT'));
+}

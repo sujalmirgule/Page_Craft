@@ -1,4 +1,4 @@
-import type { ThemeConfig } from '@pagecraft/types';
+import type { BlockSchema, BreakpointKey, ResponsiveValue, ThemeConfig } from '@pagecraft/types';
 
 export const FONT_PAIRINGS = [
   { name: 'Inter (Modern Sans)', value: 'Inter, system-ui, sans-serif' },
@@ -238,5 +238,129 @@ export function generateThemeCssVariables(theme: ThemeConfig): Record<string, st
     '--pc-font-family': theme.fontFamily,
     '--pc-border-radius': RADIUS_MAP[theme.borderRadius] || '8px',
     '--pc-color-scheme': theme.darkMode ? 'dark' : 'light',
+  };
+}
+
+export interface BreakpointDefinition {
+  id: BreakpointKey;
+  label: string;
+  minWidth: number;
+  maxWidth: number | null;
+  previewWidthPx: number | null;
+}
+
+export const BREAKPOINT_CONFIG: Record<BreakpointKey, BreakpointDefinition> = {
+  desktop: {
+    id: 'desktop',
+    label: 'Desktop',
+    minWidth: 1024,
+    maxWidth: null,
+    previewWidthPx: null,
+  },
+  tablet: {
+    id: 'tablet',
+    label: 'Tablet',
+    minWidth: 768,
+    maxWidth: 1023,
+    previewWidthPx: 768,
+  },
+  mobile: {
+    id: 'mobile',
+    label: 'Mobile',
+    minWidth: 0,
+    maxWidth: 767,
+    previewWidthPx: 390,
+  },
+};
+
+/**
+ * Resolves a responsive value using deterministic desktop -> tablet -> mobile fallback.
+ * Never mutates the input object.
+ */
+export function resolveResponsiveValue<T>(
+  responsive: ResponsiveValue<T> | undefined,
+  breakpoint: BreakpointKey,
+  fallback: T
+): T {
+  if (!responsive) return fallback;
+  if (breakpoint === 'mobile') {
+    return responsive.mobile ?? responsive.tablet ?? responsive.desktop ?? fallback;
+  }
+  if (breakpoint === 'tablet') {
+    return responsive.tablet ?? responsive.desktop ?? fallback;
+  }
+  return responsive.desktop ?? fallback;
+}
+
+export interface ResolvedBlockResponsiveState {
+  breakpoint: BreakpointKey;
+  visible: boolean;
+  paddingTop: number;
+  paddingBottom: number;
+  fontSize?: string;
+  columns?: number;
+}
+
+/**
+ * Pure non-mutating responsive block resolver operating on the single canonical portfolio document.
+ */
+export function resolveBlockResponsiveConfig(
+  block: Pick<BlockSchema, 'hidden' | 'padding' | 'visibility' | 'responsive'>,
+  breakpoint: BreakpointKey = 'desktop',
+  defaultColumns?: Partial<Record<BreakpointKey, number>>
+): ResolvedBlockResponsiveState {
+  const breakpointVisible = block.visibility?.[breakpoint];
+  const visible = !block.hidden && breakpointVisible !== false;
+
+  const paddingTop = resolveResponsiveValue(
+    block.responsive?.paddingTop,
+    breakpoint,
+    block.padding?.top ?? 40
+  );
+  const paddingBottom = resolveResponsiveValue(
+    block.responsive?.paddingBottom,
+    breakpoint,
+    block.padding?.bottom ?? 40
+  );
+
+  const fontSize = block.responsive?.fontSize
+    ? resolveResponsiveValue<string | undefined>(block.responsive.fontSize, breakpoint, undefined)
+    : undefined;
+
+  const fallbackCols =
+    defaultColumns?.[breakpoint] ?? defaultColumns?.tablet ?? defaultColumns?.desktop;
+  const columns =
+    block.responsive?.columns || fallbackCols !== undefined
+      ? resolveResponsiveValue<number | undefined>(block.responsive?.columns, breakpoint, fallbackCols)
+      : undefined;
+
+  return {
+    breakpoint,
+    visible,
+    paddingTop,
+    paddingBottom,
+    ...(fontSize !== undefined ? { fontSize } : {}),
+    ...(columns !== undefined ? { columns } : {}),
+  };
+}
+
+/**
+ * Computes responsive theme variables adjusted cleanly for the active viewport breakpoint.
+ */
+export function generateResponsiveThemeTokens(
+  theme: ThemeConfig,
+  breakpoint: BreakpointKey = 'desktop'
+): Record<string, string> {
+  const base = generateThemeCssVariables(theme);
+  const scaleMap: Record<BreakpointKey, { scale: string; px: string }> = {
+    desktop: { scale: '1', px: '24px' },
+    tablet: { scale: '0.94', px: '20px' },
+    mobile: { scale: '0.88', px: '16px' },
+  };
+  const cfg = scaleMap[breakpoint];
+  return {
+    ...base,
+    '--pc-type-scale': cfg.scale,
+    '--pc-container-px': cfg.px,
   };
 }

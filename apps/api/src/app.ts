@@ -7,6 +7,18 @@ import { getDatabaseConnectionState } from './database';
 import { createAuthRouter } from './routes/auth.routes';
 import { createWorkspaceRouter } from './routes/workspace.routes';
 import { createPortfolioRouter } from './routes/portfolio.routes';
+import { createTrashRouter } from './routes/trash.routes';
+import { createPublicPortfolioRouter } from './routes/publishing.routes';
+import { createMediaRouter } from './routes/media.routes';
+import { createAiRouter } from './routes/ai.routes';
+import { createGitHubRouter } from './routes/github.routes';
+import { createDesignsRouter } from './routes/designs.routes';
+import { createShowcaseRouter } from './routes/showcase.routes';
+import { createBillingRouter } from './routes/billing.routes';
+import { createDomainsRouter } from './routes/domains.routes';
+import { createAnalyticsRouter } from './routes/analytics.routes';
+import { createNotificationsRouter } from './routes/notifications.routes';
+import { createAdminRouter } from './routes/admin.routes';
 
 export interface AppOptions {
   allowedOrigins?: string;
@@ -15,8 +27,10 @@ export interface AppOptions {
   cookieSecret?: string;
   isProduction?: boolean;
   googleClientId?: string;
+  googleClientSecret?: string;
   googleCallbackUrl?: string;
   githubClientId?: string;
+  githubClientSecret?: string;
   githubCallbackUrl?: string;
 }
 
@@ -96,14 +110,28 @@ export function createApp(options: string | AppOptions = 'http://localhost:3000'
       jwtRefreshSecret,
       isProduction,
       googleClientId: opts.googleClientId,
+      googleClientSecret: opts.googleClientSecret,
       googleCallbackUrl: opts.googleCallbackUrl,
       githubClientId: opts.githubClientId,
+      githubClientSecret: opts.githubClientSecret,
       githubCallbackUrl: opts.githubCallbackUrl,
     })
   );
 
   app.use('/api/v1/workspaces', createWorkspaceRouter(jwtAccessSecret));
   app.use('/api/v1/portfolios', createPortfolioRouter(jwtAccessSecret));
+  app.use('/api/v1/trash', createTrashRouter(jwtAccessSecret));
+  app.use('/api/v1/public', createPublicPortfolioRouter());
+  app.use('/api/v1/media', createMediaRouter(jwtAccessSecret));
+  app.use('/api/v1/ai', createAiRouter(jwtAccessSecret));
+  app.use('/api/v1/github', createGitHubRouter(jwtAccessSecret));
+  app.use('/api/v1/designs', createDesignsRouter(jwtAccessSecret));
+  app.use('/api/v1/showcase', createShowcaseRouter(jwtAccessSecret));
+  app.use('/api/v1/billing', createBillingRouter(jwtAccessSecret));
+  app.use('/api/v1/domains', createDomainsRouter(jwtAccessSecret));
+  app.use('/api/v1/analytics', createAnalyticsRouter(jwtAccessSecret));
+  app.use('/api/v1/notifications', createNotificationsRouter(jwtAccessSecret));
+  app.use('/api/v1/admin', createAdminRouter(jwtAccessSecret));
 
   // 404 Handler
   app.use((req: Request, res: Response) => {

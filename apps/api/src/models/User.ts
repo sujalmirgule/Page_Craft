@@ -15,6 +15,17 @@ export interface IUserDocument extends Document {
   };
   razorpayCustomerId?: string;
   subscriptionExpiresAt?: Date;
+  githubUsername?: string;
+  githubAccessToken?: string;
+  aiRequestsThisMonth?: number;
+  aiQuotaResetAt?: Date;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
+  onboardingCompleted?: boolean;
+  onboardingDismissed?: boolean;
+  preferredLanguage?: 'auto' | 'en' | 'hi' | 'hinglish';
+  isBanned?: boolean;
+  bannedReason?: string;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -89,6 +100,51 @@ const UserSchema = new Schema<IUserDocument, IUserModel>(
     subscriptionExpiresAt: {
       type: Date,
     },
+    githubUsername: {
+      type: String,
+      trim: true,
+    },
+    githubAccessToken: {
+      type: String,
+      select: false,
+    },
+    aiRequestsThisMonth: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    aiQuotaResetAt: {
+      type: Date,
+    },
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    onboardingCompleted: {
+      type: Boolean,
+      default: false,
+    },
+    onboardingDismissed: {
+      type: Boolean,
+      default: false,
+    },
+    preferredLanguage: {
+      type: String,
+      enum: ['auto', 'en', 'hi', 'hinglish'],
+      default: 'auto',
+    },
+    isBanned: {
+      type: Boolean,
+      default: false,
+    },
+    bannedReason: {
+      type: String,
+      trim: true,
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -110,6 +166,9 @@ UserSchema.set('toJSON', {
   transform: (_doc, ret: Record<string, any>) => {
     delete ret.passwordHash;
     delete ret.tokenVersion;
+    delete ret.githubAccessToken;
+    delete ret.passwordResetTokenHash;
+    delete ret.passwordResetExpiresAt;
     delete ret.__v;
     return ret;
   },

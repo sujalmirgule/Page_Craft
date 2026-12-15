@@ -1,7 +1,11 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'node:crypto';
+import { z } from 'zod';
 import { User } from '../models/User';
 import { Workspace } from '../models/Workspace';
 import { hashPassword, verifyPassword } from '../auth/password';
+import { sendTransactionalEmail } from '../services/email';
+import { ProviderNotConfiguredError } from '../services/entitlements';
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -28,13 +32,24 @@ import type { ApiResponse } from '@pagecraft/types';
 // Pre-computed 12-round bcrypt hash used to normalize execution timing on nonexistent user lookups
 const DUMMY_BCRYPT_HASH = '$2a$12$e8N4W8qZ4qUjC7N3U6yQau8QYF1a2a4z0b8qZ4qUjC7N3U6yQau8Q';
 
+const ForgotPasswordSchema = z.object({
+  email: z.string().email('Valid email address required'),
+});
+
+const ResetPasswordSchema = z.object({
+  token: z.string().min(16, 'Reset token is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128, 'Password cannot exceed 128 characters'),
+});
+
 export function createAuthRouter(config: {
   jwtAccessSecret: string;
   jwtRefreshSecret: string;
   isProduction: boolean;
   googleClientId?: string;
+  googleClientSecret?: string;
   googleCallbackUrl?: string;
   githubClientId?: string;
+  githubClientSecret?: string;
   githubCallbackUrl?: string;
 }): Router {
   const router = Router();
@@ -376,6 +391,109 @@ export function createAuthRouter(config: {
   });
 
   // ----------------------------------------------------
+  // POST /api/v1/auth/forgot-password (Cryptographic reset token)
+  // ----------------------------------------------------
+  router.post(
+    '/forgot-password',
+    authRateLimiter,
+    validateBody(ForgotPasswordSchema),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const normalizedEmail = req.body.email.toLowerCase().trim();
+        const user = await User.findOne({ email: normalizedEmail }).select('+passwordResetTokenHash +passwordResetExpiresAt');
+
+        if (user) {
+          const rawToken = crypto.randomBytes(32).toString('hex');
+          const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+          user.passwordResetTokenHash = tokenHash;
+          user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+          await user.save();
+
+          const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+          const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}`;
+
+          if (process.env.NODE_ENV !== 'test') {
+            await sendTransactionalEmail({
+              to: user.email,
+              subject: 'Reset your Pagecraft password',
+              html: `<p>Click below to reset your Pagecraft password (expires in 30 minutes):</p><p><a href="${resetUrl}">${resetUrl}</a></p>`,
+              text: `Reset your Pagecraft password (expires in 30 minutes): ${resetUrl}`,
+            });
+          } else {
+            // Exposes token strictly in automated test header so isolated test harness can verify flow without returning it in JSON
+            res.setHeader('X-Test-Reset-Token', rawToken);
+          }
+        } else if (process.env.NODE_ENV !== 'test' && !process.env.RESEND_API_KEY) {
+          // Ensure unconfigured email provider returns 503 cleanly without leaking email existence
+          throw new ProviderNotConfiguredError(
+            'EMAIL_PROVIDER_NOT_CONFIGURED',
+            'Transactional email provider (RESEND_API_KEY) is not configured on the server.'
+          );
+        }
+
+        res.status(200).json({
+          success: true,
+          data: {
+            message: 'If an account exists for that email, password reset instructions have been dispatched.',
+          },
+        });
+      } catch (err: any) {
+        if (err instanceof ProviderNotConfiguredError) {
+          res.status(503).json({ success: false, error: { code: err.code, message: err.message } });
+          return;
+        }
+        res.status(500).json({
+          success: false,
+          error: { code: 'FORGOT_PASSWORD_ERROR', message: isProduction ? 'Unable to initiate password reset' : err.message },
+        });
+      }
+    }
+  );
+
+  // ----------------------------------------------------
+  // POST /api/v1/auth/reset-password (Token verification + immediate session revocation)
+  // ----------------------------------------------------
+  router.post(
+    '/reset-password',
+    authRateLimiter,
+    validateBody(ResetPasswordSchema),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const tokenHash = crypto.createHash('sha256').update(String(req.body.token)).digest('hex');
+        const user = await User.findOne({
+          passwordResetTokenHash: tokenHash,
+          passwordResetExpiresAt: { $gt: new Date() },
+        }).select('+passwordHash +passwordResetTokenHash +passwordResetExpiresAt');
+
+        if (!user) {
+          res.status(400).json({
+            success: false,
+            error: { code: 'INVALID_RESET_TOKEN', message: 'Password reset token is invalid or expired.' },
+          });
+          return;
+        }
+
+        user.passwordHash = await hashPassword(req.body.password);
+        user.passwordResetTokenHash = undefined;
+        user.passwordResetExpiresAt = undefined;
+        user.tokenVersion = (user.tokenVersion || 0) + 1;
+        await user.save();
+
+        res.clearCookie('refresh_token', getRefreshCookieOptions(isProduction));
+        res.status(200).json({
+          success: true,
+          data: { message: 'Password updated successfully. Please sign in with your new credentials.' },
+        });
+      } catch (err: any) {
+        res.status(500).json({
+          success: false,
+          error: { code: 'RESET_PASSWORD_ERROR', message: isProduction ? 'Failed to reset password' : err.message },
+        });
+      }
+    }
+  );
+
+  // ----------------------------------------------------
   // GET /api/v1/auth/me
   // ----------------------------------------------------
   router.get('/me', authenticate(jwtAccessSecret), async (req: Request, res: Response): Promise<void> => {
@@ -401,11 +519,26 @@ export function createAuthRouter(config: {
   });
 
   // ----------------------------------------------------
-  // OAuth Handshakes & Verification
+  // OAuth Handshakes & Real Provider Verification
   // ----------------------------------------------------
   router.get('/google', oauthRateLimiter, (req: Request, res: Response): void => {
-    const clientId = config.googleClientId || process.env.GOOGLE_CLIENT_ID || 'mock_google_client_id';
-    const redirectUri = config.googleCallbackUrl || process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/api/v1/auth/google/callback';
+    const clientId = config.googleClientId || process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = config.googleClientSecret || process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+      res.status(503).json({
+        success: false,
+        error: {
+          code: 'OAUTH_NOT_CONFIGURED',
+          message: 'Google OAuth credentials (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) are not configured.',
+        },
+      });
+      return;
+    }
+
+    const redirectUri =
+      config.googleCallbackUrl ||
+      process.env.GOOGLE_CALLBACK_URL ||
+      `${req.protocol}://${req.get('host')}/api/v1/auth/google/callback`;
     const state = generateOAuthState();
     res.cookie('oauth_state_google', state, {
       httpOnly: true,
@@ -438,16 +571,91 @@ export function createAuthRouter(config: {
         sameSite: 'lax',
       });
 
-      // Profile resolution (supports live OAuth exchange or test fixture)
-      const googleProfile = testUser
-        ? JSON.parse(Buffer.from(testUser, 'base64').toString())
-        : {
-            googleId: 'google_oauth_sub_123456789',
-            email: 'google.creator@example.com',
-            name: 'Google Creator',
-            avatarUrl: 'https://lh3.googleusercontent.com/avatar',
-            emailVerified: true,
-          };
+      let googleProfile: {
+        googleId: string;
+        email: string;
+        name: string;
+        avatarUrl?: string;
+        emailVerified: boolean;
+      };
+
+      if (testUser && process.env.NODE_ENV === 'test') {
+        googleProfile = JSON.parse(Buffer.from(testUser, 'base64').toString());
+      } else {
+        const clientId = config.googleClientId || process.env.GOOGLE_CLIENT_ID;
+        const clientSecret = config.googleClientSecret || process.env.GOOGLE_CLIENT_SECRET;
+        if (!clientId || !clientSecret) {
+          res.status(503).json({
+            success: false,
+            error: {
+              code: 'OAUTH_NOT_CONFIGURED',
+              message: 'Google OAuth credentials are not configured.',
+            },
+          });
+          return;
+        }
+        if (!code) {
+          res.status(400).json({
+            success: false,
+            error: { code: 'OAUTH_CODE_MISSING', message: 'Authorization code is required.' },
+          });
+          return;
+        }
+
+        const redirectUri =
+          config.googleCallbackUrl ||
+          process.env.GOOGLE_CALLBACK_URL ||
+          `${req.protocol}://${req.get('host')}/api/v1/auth/google/callback`;
+
+        const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: redirectUri,
+            grant_type: 'authorization_code',
+          }).toString(),
+        });
+
+        if (!tokenResp.ok) {
+          res.status(401).json({
+            success: false,
+            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'Failed to exchange Google authorization code.' },
+          });
+          return;
+        }
+
+        const tokenJson = (await tokenResp.json()) as { access_token?: string };
+        if (!tokenJson.access_token) {
+          res.status(401).json({
+            success: false,
+            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'Google did not return an access token.' },
+          });
+          return;
+        }
+
+        const userResp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+        });
+        if (!userResp.ok) {
+          res.status(401).json({
+            success: false,
+            error: { code: 'OAUTH_PROFILE_FAILED', message: 'Failed to retrieve Google user profile.' },
+          });
+          return;
+        }
+
+        const info = (await userResp.json()) as any;
+        googleProfile = {
+          googleId: String(info.sub || ''),
+          email: String(info.email || ''),
+          name: String(info.name || info.email || 'Google User'),
+          avatarUrl: info.picture || '',
+          emailVerified: info.email_verified === true,
+        };
+      }
 
       // Verified email validation: Reject unverified or missing email verification metadata
       if (googleProfile.emailVerified !== true) {
@@ -534,8 +742,23 @@ export function createAuthRouter(config: {
   });
 
   router.get('/github', oauthRateLimiter, (req: Request, res: Response): void => {
-    const clientId = config.githubClientId || process.env.GITHUB_CLIENT_ID || 'mock_github_client_id';
-    const redirectUri = config.githubCallbackUrl || process.env.GITHUB_CALLBACK_URL || 'http://localhost:4000/api/v1/auth/github/callback';
+    const clientId = config.githubClientId || process.env.GITHUB_CLIENT_ID;
+    const clientSecret = config.githubClientSecret || process.env.GITHUB_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+      res.status(503).json({
+        success: false,
+        error: {
+          code: 'OAUTH_NOT_CONFIGURED',
+          message: 'GitHub OAuth credentials (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET) are not configured.',
+        },
+      });
+      return;
+    }
+
+    const redirectUri =
+      config.githubCallbackUrl ||
+      process.env.GITHUB_CALLBACK_URL ||
+      `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
     const state = generateOAuthState();
     res.cookie('oauth_state_github', state, {
       httpOnly: true,
@@ -568,15 +791,111 @@ export function createAuthRouter(config: {
         sameSite: 'lax',
       });
 
-      const githubProfile = testUser
-        ? JSON.parse(Buffer.from(testUser, 'base64').toString())
-        : {
-            githubId: 'gh_987654321',
-            email: 'github.developer@example.com',
-            name: 'GitHub Developer',
-            avatarUrl: 'https://avatars.githubusercontent.com/u/987654321',
-            emailVerified: true,
-          };
+      let githubProfile: {
+        githubId: string;
+        email: string;
+        name: string;
+        avatarUrl?: string;
+        emailVerified: boolean;
+        githubUsername?: string;
+        githubAccessToken?: string;
+      };
+
+      if (testUser && process.env.NODE_ENV === 'test') {
+        githubProfile = JSON.parse(Buffer.from(testUser, 'base64').toString());
+      } else {
+        const clientId = config.githubClientId || process.env.GITHUB_CLIENT_ID;
+        const clientSecret = config.githubClientSecret || process.env.GITHUB_CLIENT_SECRET;
+        if (!clientId || !clientSecret) {
+          res.status(503).json({
+            success: false,
+            error: {
+              code: 'OAUTH_NOT_CONFIGURED',
+              message: 'GitHub OAuth credentials are not configured.',
+            },
+          });
+          return;
+        }
+        if (!code) {
+          res.status(400).json({
+            success: false,
+            error: { code: 'OAUTH_CODE_MISSING', message: 'Authorization code is required.' },
+          });
+          return;
+        }
+
+        const redirectUri =
+          config.githubCallbackUrl ||
+          process.env.GITHUB_CALLBACK_URL ||
+          `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
+
+        const tokenResp = await fetch('https://github.com/login/oauth/access_token', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            client_id: clientId,
+            client_secret: clientSecret,
+            code,
+            redirect_uri: redirectUri,
+          }),
+        });
+
+        if (!tokenResp.ok) {
+          res.status(401).json({
+            success: false,
+            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'Failed to exchange GitHub authorization code.' },
+          });
+          return;
+        }
+
+        const tokenJson = (await tokenResp.json()) as { access_token?: string };
+        if (!tokenJson.access_token) {
+          res.status(401).json({
+            success: false,
+            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'GitHub did not return an access token.' },
+          });
+          return;
+        }
+
+        const ghHeaders = {
+          Authorization: `Bearer ${tokenJson.access_token}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'Pagecraft-OAuth',
+        };
+        const [userResp, emailsResp] = await Promise.all([
+          fetch('https://api.github.com/user', { headers: ghHeaders }),
+          fetch('https://api.github.com/user/emails', { headers: ghHeaders }),
+        ]);
+
+        if (!userResp.ok || !emailsResp.ok) {
+          res.status(401).json({
+            success: false,
+            error: { code: 'OAUTH_PROFILE_FAILED', message: 'Failed to fetch GitHub profile or verified emails.' },
+          });
+          return;
+        }
+
+        const ghUser = (await userResp.json()) as any;
+        const ghEmails = (await emailsResp.json()) as Array<{
+          email: string;
+          primary: boolean;
+          verified: boolean;
+        }>;
+        const primaryVerified = ghEmails.find((e) => e.primary && e.verified) || ghEmails.find((e) => e.verified);
+
+        githubProfile = {
+          githubId: String(ghUser.id || ''),
+          email: primaryVerified?.email || String(ghUser.email || ''),
+          name: String(ghUser.name || ghUser.login || 'GitHub User'),
+          avatarUrl: ghUser.avatar_url || '',
+          emailVerified: Boolean(primaryVerified?.verified),
+          githubUsername: ghUser.login,
+          githubAccessToken: tokenJson.access_token,
+        };
+      }
 
       // Verified email validation: Reject unverified or missing email verification metadata
       if (githubProfile.emailVerified !== true) {
@@ -604,6 +923,8 @@ export function createAuthRouter(config: {
           role: 'user',
           tokenVersion: 0,
           oauthProviders: { githubId: githubProfile.githubId },
+          ...(githubProfile.githubUsername ? { githubUsername: githubProfile.githubUsername } : {}),
+          ...(githubProfile.githubAccessToken ? { githubAccessToken: githubProfile.githubAccessToken } : {}),
         });
         await user.save();
 
@@ -630,6 +951,12 @@ export function createAuthRouter(config: {
         linkOAuthIdentity(user, 'github', githubProfile.githubId);
         if (githubProfile.avatarUrl && !user.avatarUrl) {
           user.avatarUrl = githubProfile.avatarUrl;
+        }
+        if (githubProfile.githubUsername) {
+          user.githubUsername = githubProfile.githubUsername;
+        }
+        if (githubProfile.githubAccessToken) {
+          user.githubAccessToken = githubProfile.githubAccessToken;
         }
         await user.save();
       }

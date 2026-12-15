@@ -44,3 +44,9 @@ export const oauthRateLimiter = createLimiter(15, 30, 'OAuth');
  * 20 requests per 15 minutes per IP address
  */
 export const inviteRateLimiter = createLimiter(15, 20, 'invitation');
+
+/**
+ * Rate limiting for AI assistant, generation, and voice transcription requests
+ * 40 requests per 15 minutes per IP address
+ */
+export const aiRateLimiter = createLimiter(15, 40, 'AI assistant');

@@ -7,7 +7,11 @@ import type {
   PortfolioDocument,
   ThemeConfig,
 } from '@pagecraft/types';
-import { generateThemeCssVariables, RADIUS_MAP } from '@pagecraft/theme-engine';
+import {
+  generateResponsiveThemeTokens,
+  resolveBlockResponsiveConfig,
+  RADIUS_MAP,
+} from '@pagecraft/theme-engine';
 import { getComponentDefinition } from '../registry';
 
 export interface BlockFallbackProps {
@@ -144,22 +148,23 @@ export const DynamicBlockRenderer: React.FC<DynamicBlockRendererProps> = ({
   }
 
   const validBlock = block as BlockSchema;
+  const resolvedResponsive = resolveBlockResponsiveConfig(
+    validBlock,
+    breakpoint,
+    definition.responsiveRules.defaultColumns
+  );
 
-  if (validBlock.hidden && !showHidden) {
-    return null;
-  }
-
-  if (validBlock.visibility && validBlock.visibility[breakpoint] === false && !showHidden) {
+  if (!resolvedResponsive.visible && !showHidden) {
     return null;
   }
 
   const BlockComponent = definition.renderer;
-  const paddingTop = validBlock.responsive?.paddingTop?.[breakpoint] ?? validBlock.padding.top;
-  const paddingBottom = validBlock.responsive?.paddingBottom?.[breakpoint] ?? validBlock.padding.bottom;
+  const { paddingTop, paddingBottom, fontSize } = resolvedResponsive;
 
   const containerStyle: React.CSSProperties = {
     paddingTop: `${paddingTop}px`,
     paddingBottom: `${paddingBottom}px`,
+    fontSize,
     backgroundColor: validBlock.styles?.backgroundColor,
     color: validBlock.styles?.textColor,
     textAlign: validBlock.styles?.textAlign,
@@ -308,7 +313,7 @@ export const DynamicPortfolioRenderer: React.FC<DynamicPortfolioRendererProps> =
   onNavigatePage,
   renderFallback,
 }) => {
-  const themeVars = generateThemeCssVariables(portfolio.theme);
+  const themeVars = generateResponsiveThemeTokens(portfolio.theme, breakpoint);
 
   const resolvedPage =
     (activePageId && portfolio.pages.find((p) => p.id === activePageId)) ||

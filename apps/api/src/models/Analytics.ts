@@ -16,14 +16,27 @@ export interface IDeviceBreakdown {
   tablet: number;
 }
 
+export interface IBrowserItem {
+  browser: string;
+  count: number;
+}
+
+export interface IPageViewItem {
+  pageSlug: string;
+  count: number;
+}
+
 export interface IAnalyticsDocument extends Document {
   portfolioId: Types.ObjectId;
   date: string; // YYYY-MM-DD
   views: number;
   uniqueVisitors: number;
+  sessions: number;
   referrers: IReferrerItem[];
   countries: ICountryItem[];
   devices: IDeviceBreakdown;
+  browsers: IBrowserItem[];
+  pages: IPageViewItem[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -60,6 +73,11 @@ const AnalyticsSchema = new Schema<IAnalyticsDocument, IAnalyticsModel>(
       default: 0,
       min: 0,
     },
+    sessions: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     referrers: [
       {
         source: { type: String, required: true },
@@ -77,6 +95,18 @@ const AnalyticsSchema = new Schema<IAnalyticsDocument, IAnalyticsModel>(
       mobile: { type: Number, default: 0, min: 0 },
       tablet: { type: Number, default: 0, min: 0 },
     },
+    browsers: [
+      {
+        browser: { type: String, required: true },
+        count: { type: Number, default: 0, min: 0 },
+      },
+    ],
+    pages: [
+      {
+        pageSlug: { type: String, required: true },
+        count: { type: Number, default: 0, min: 0 },
+      },
+    ],
   },
   {
     timestamps: true,

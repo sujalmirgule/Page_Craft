@@ -29,6 +29,12 @@ import type { PortfolioDocument } from '@pagecraft/types';
 import type { IPortfolioDocument } from '../models/Portfolio';
 import { registerPageAndNavigationRoutes } from './page.routes';
 import { registerBlockRoutes } from './block.routes';
+import { registerVersioningRoutes } from './versioning.routes';
+import { registerPublishingRoutes } from './publishing.routes';
+import { registerExportRoutes } from './export.routes';
+import { PortfolioTrash } from '../models/PortfolioTrash';
+import { PublishedSite } from '../models/PublishedSite';
+import { getPlanEntitlements } from '../services/entitlements';
 
 function sendInternalError(res: Response, code: string, err: unknown, fallbackMessage: string): void {
   const isProd = process.env.NODE_ENV === 'production';
@@ -169,7 +175,25 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
           return;
         }
 
-        // 4. Check slug uniqueness
+        // 4. Plan portfolio entitlement enforcement (when DB connected & non-admin)
+        if (mongoose.connection.readyState === 1 && req.user!.role !== 'super_admin' && req.user!.role !== 'admin') {
+          const entitlements = getPlanEntitlements(req.user!.plan);
+          const currentCount = await Portfolio.countDocuments({
+            ownerId: new mongoose.Types.ObjectId(req.user!.id),
+          });
+          if (currentCount >= entitlements.maxPortfolios) {
+            res.status(403).json({
+              success: false,
+              error: {
+                code: 'PLAN_LIMIT_REACHED',
+                message: `Your ${entitlements.name} plan allows up to ${entitlements.maxPortfolios} portfolios. Upgrade to create more.`,
+              },
+            });
+            return;
+          }
+        }
+
+        // 5. Check slug uniqueness
         const existingPortfolio = await Portfolio.findBySlug(normalizedSlug);
         if (existingPortfolio) {
           res.status(409).json({
@@ -578,6 +602,24 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
 
         const { title, slug, workspaceId: requestedWorkspaceId } = req.body || {};
 
+        // 0. Plan portfolio limit check (when DB connected & non-admin)
+        if (mongoose.connection.readyState === 1 && req.user!.role !== 'super_admin' && req.user!.role !== 'admin') {
+          const entitlements = getPlanEntitlements(req.user!.plan);
+          const currentCount = await Portfolio.countDocuments({
+            ownerId: new mongoose.Types.ObjectId(req.user!.id),
+          });
+          if (currentCount >= entitlements.maxPortfolios) {
+            res.status(403).json({
+              success: false,
+              error: {
+                code: 'PLAN_LIMIT_REACHED',
+                message: `Your ${entitlements.name} plan allows up to ${entitlements.maxPortfolios} portfolios. Upgrade to Pro or Business to duplicate.`,
+              },
+            });
+            return;
+          }
+        }
+
         // 1. Resolve target workspace & verify permission if targeting a different workspace
         const sourceWorkspaceId = sourcePortfolio.workspaceId.toString();
         let targetWorkspaceId = sourceWorkspaceId;
@@ -807,13 +849,32 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
           return;
         }
 
+        const permanent = req.query.permanent === 'true';
+        let archivedToTrashId: string | undefined;
+
+        if (!permanent && mongoose.connection.readyState === 1) {
+          const trashEntry = new PortfolioTrash({
+            originalPortfolioId: portfolio._id,
+            workspaceId: portfolio.workspaceId,
+            ownerId: portfolio.ownerId,
+            deletedBy: new mongoose.Types.ObjectId(req.user!.id),
+            originalSlug: portfolio.slug,
+            title: portfolio.title,
+            snapshot: toPlainPortfolioDocument(portfolio),
+          });
+          await trashEntry.save();
+          archivedToTrashId = trashEntry._id.toString();
+          await PublishedSite.updateOne({ portfolioId: portfolio._id }, { $set: { isActive: false } });
+        }
+
         await Portfolio.findByIdAndDelete(portfolio._id);
 
         res.status(200).json({
           success: true,
           data: {
             id: portfolio._id.toString(),
-            message: 'Portfolio deleted successfully',
+            ...(archivedToTrashId ? { trashedId: archivedToTrashId, retentionDays: 7 } : {}),
+            message: archivedToTrashId ? 'Portfolio moved to 7-day Trash' : 'Portfolio deleted successfully',
           },
           meta: {
             timestamp: new Date().toISOString(),
@@ -826,9 +887,12 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
     }
   );
 
-  // Register nested Page CRUD, Navigation, and Block CRUD routes
+  // Register nested Page CRUD, Navigation, Block CRUD, Versioning, Publishing, and Export routes
   registerPageAndNavigationRoutes(router);
   registerBlockRoutes(router);
+  registerVersioningRoutes(router);
+  registerPublishingRoutes(router);
+  registerExportRoutes(router);
 
   return router;
 }
