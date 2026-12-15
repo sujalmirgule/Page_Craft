@@ -22,7 +22,8 @@
     "test:phase4:pages": "npx tsx scripts/verify-phase4-pages.mjs",
     "test:phase4:blocks": "npx tsx scripts/verify-phase4-blocks.mjs",
     "test:phase4:renderer": "npx tsx scripts/verify-phase4-renderer.tsx",
-    "test:all": "npx tsx scripts/verify-monorepo.mjs && npx tsx scripts/verify-phase2-database.mjs && npx tsx scripts/verify-phase3-auth.mjs && npx tsx scripts/verify-phase4-portfolio.mjs && npx tsx scripts/verify-phase4-pages.mjs && npx tsx scripts/verify-phase4-blocks.mjs && npx tsx scripts/verify-phase4-renderer.tsx"
+    "test:phase4:duplication": "npx tsx scripts/verify-phase4-duplication-theme.mjs",
+    "test:all": "npx tsx scripts/verify-monorepo.mjs && npx tsx scripts/verify-phase2-database.mjs && npx tsx scripts/verify-phase3-auth.mjs && npx tsx scripts/verify-phase4-portfolio.mjs && npx tsx scripts/verify-phase4-pages.mjs && npx tsx scripts/verify-phase4-blocks.mjs && npx tsx scripts/verify-phase4-renderer.tsx && npx tsx scripts/verify-phase4-duplication-theme.mjs"
   },
   "devDependencies": {
     "tsx": "^4.23.15",

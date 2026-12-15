@@ -374,6 +374,10 @@ export const UserLoginValidator = z.object({
   password: z.string().min(1, 'Password is required').max(128, 'Password cannot exceed 128 characters'),
 });
 
+export const SLUG_MIN_LENGTH = 3;
+export const SLUG_MAX_LENGTH = 50;
+export const PORTFOLIO_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export const RESERVED_SLUGS = [
   'api',
   'auth',
@@ -392,6 +396,18 @@ export const RESERVED_SLUGS = [
   'static',
   'assets',
   'public',
+  'showcase',
+  'pricing',
+  'templates',
+  'designs',
+  'themes',
+  'billing',
+  'preview',
+  'explore',
+  'docs',
+  'support',
+  'terms',
+  'privacy',
   'favicon.ico',
   'robots.txt',
   'sitemap.xml',
@@ -402,30 +418,139 @@ export function isReservedSlug(slug: string): boolean {
   return (RESERVED_SLUGS as readonly string[]).includes(normalized);
 }
 
+/**
+ * Normalizes user-provided slug input into a canonical URL-safe lowercase hyphenated slug.
+ */
+export function normalizeSlug(raw: string): string {
+  return raw
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export interface SlugValidationResult {
+  valid: boolean;
+  normalized: string;
+  code?: 'INVALID_SLUG' | 'RESERVED_SLUG';
+  error?: string;
+}
+
+/**
+ * Validates and normalizes a portfolio slug against format, length, and reserved-route rules.
+ */
+export function validatePortfolioSlug(raw: string): SlugValidationResult {
+  const trimmed = raw.toLowerCase().trim();
+  if (trimmed.length < SLUG_MIN_LENGTH || trimmed.length > SLUG_MAX_LENGTH) {
+    return {
+      valid: false,
+      normalized: trimmed,
+      code: 'INVALID_SLUG',
+      error: `Slug must be between ${SLUG_MIN_LENGTH} and ${SLUG_MAX_LENGTH} characters`,
+    };
+  }
+
+  if (!PORTFOLIO_SLUG_REGEX.test(trimmed)) {
+    return {
+      valid: false,
+      normalized: trimmed,
+      code: 'INVALID_SLUG',
+      error: 'Slug must contain lowercase alphanumeric segments separated by single hyphens',
+    };
+  }
+
+  if (isReservedSlug(trimmed)) {
+    return {
+      valid: false,
+      normalized: trimmed,
+      code: 'RESERVED_SLUG',
+      error: `Slug '${trimmed}' is a reserved system path and cannot be used for a portfolio`,
+    };
+  }
+
+  return {
+    valid: true,
+    normalized: trimmed,
+  };
+}
+
+/**
+ * Deterministically builds a valid, bounded (< 50 chars) duplicate slug candidate.
+ */
+export function buildUniqueSlugCandidate(baseSlug: string, attempt = 0): string {
+  const cleanBase = normalizeSlug(baseSlug) || 'portfolio';
+  const suffix = attempt <= 0 ? '-copy' : `-copy-${attempt + 1}`;
+  const maxBaseLength = Math.max(1, SLUG_MAX_LENGTH - suffix.length);
+  const clippedBase = cleanBase.slice(0, maxBaseLength).replace(/-+$/g, '') || 'p';
+  return `${clippedBase}${suffix}`;
+}
+
+export const HexColorSchema = z
+  .string()
+  .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'Must be a valid hex color (e.g. #0ea5e9)');
+
+export const FontFamilySchema = z
+  .string()
+  .min(1, 'Font family cannot be empty')
+  .max(100, 'Font family cannot exceed 100 characters')
+  .regex(/^[a-zA-Z0-9\s,'"-]+$/, 'Font family contains unsupported characters');
+
+export const ColorPalettePatchValidator = z.object({
+  primary: HexColorSchema.optional(),
+  secondary: HexColorSchema.optional(),
+  background: HexColorSchema.optional(),
+  surface: HexColorSchema.optional(),
+  text: HexColorSchema.optional(),
+});
+
+export const ColorPaletteFullValidator = z.object({
+  primary: HexColorSchema,
+  secondary: HexColorSchema,
+  background: HexColorSchema,
+  surface: HexColorSchema,
+  text: HexColorSchema,
+});
+
+export const ThemePatchValidator = z.object({
+  fontFamily: FontFamilySchema.optional(),
+  colorPalette: ColorPaletteFullValidator.optional(),
+  borderRadius: z.enum(['none', 'sm', 'md', 'lg', 'full']).optional(),
+  darkMode: z.boolean().optional(),
+});
+
+export const ThemeApplyValidator = z
+  .object({
+    presetId: z.string().min(1).max(60).optional(),
+    fontFamily: FontFamilySchema.optional(),
+    colorPalette: ColorPalettePatchValidator.optional(),
+    borderRadius: z.enum(['none', 'sm', 'md', 'lg', 'full']).optional(),
+    darkMode: z.boolean().optional(),
+  })
+  .refine(
+    (val) =>
+      val.presetId !== undefined ||
+      val.fontFamily !== undefined ||
+      val.colorPalette !== undefined ||
+      val.borderRadius !== undefined ||
+      val.darkMode !== undefined,
+    { message: 'At least one theme field or presetId must be provided' }
+  );
+
+export const PortfolioSlugFieldSchema = z
+  .string()
+  .min(SLUG_MIN_LENGTH, `Slug must be at least ${SLUG_MIN_LENGTH} characters`)
+  .max(SLUG_MAX_LENGTH, `Slug cannot exceed ${SLUG_MAX_LENGTH} characters`)
+  .regex(
+    PORTFOLIO_SLUG_REGEX,
+    'Slug must contain lowercase alphanumeric characters separated by single hyphens'
+  );
+
 export const PortfolioCreateValidator = z.object({
   workspaceId: z.string().min(1, 'Workspace ID is required'),
   title: z.string().min(1, 'Title is required').max(120),
-  slug: z
-    .string()
-    .min(3, 'Slug must be at least 3 characters')
-    .max(50, 'Slug cannot exceed 50 characters')
-    .regex(/^[a-z0-9-]+$/, 'Slug must only contain lowercase alphanumeric characters and hyphens'),
-  theme: z
-    .object({
-      fontFamily: z.string().optional(),
-      colorPalette: z
-        .object({
-          primary: z.string(),
-          secondary: z.string(),
-          background: z.string(),
-          surface: z.string(),
-          text: z.string(),
-        })
-        .optional(),
-      borderRadius: z.enum(['none', 'sm', 'md', 'lg', 'full']).optional(),
-      darkMode: z.boolean().optional(),
-    })
-    .optional(),
+  slug: PortfolioSlugFieldSchema,
+  theme: ThemePatchValidator.optional(),
   seo: z
     .object({
       metaTitle: z.string().max(120).optional(),
@@ -437,12 +562,7 @@ export const PortfolioCreateValidator = z.object({
 
 export const PortfolioUpdateValidator = z.object({
   title: z.string().min(1).max(120).optional(),
-  slug: z
-    .string()
-    .min(3, 'Slug must be at least 3 characters')
-    .max(50, 'Slug cannot exceed 50 characters')
-    .regex(/^[a-z0-9-]+$/, 'Slug must only contain lowercase alphanumeric characters and hyphens')
-    .optional(),
+  slug: PortfolioSlugFieldSchema.optional(),
   seo: z
     .object({
       metaTitle: z.string().max(120).optional(),
@@ -457,26 +577,17 @@ export const PortfolioUpdateValidator = z.object({
       allowSearchIndexing: z.boolean().optional(),
     })
     .optional(),
-  theme: z
-    .object({
-      fontFamily: z.string().optional(),
-      colorPalette: z
-        .object({
-          primary: z.string(),
-          secondary: z.string(),
-          background: z.string(),
-          surface: z.string(),
-          text: z.string(),
-        })
-        .optional(),
-      borderRadius: z.enum(['none', 'sm', 'md', 'lg', 'full']).optional(),
-      darkMode: z.boolean().optional(),
-    })
-    .optional(),
+  theme: ThemePatchValidator.optional(),
+});
+
+export const PortfolioDuplicateValidator = z.object({
+  title: z.string().min(1, 'Title cannot be empty').max(120, 'Title cannot exceed 120 characters').optional(),
+  slug: PortfolioSlugFieldSchema.optional(),
+  workspaceId: z.string().min(1, 'Workspace ID cannot be empty').optional(),
 });
 
 export const SlugReservationValidator = z.object({
-  slug: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/, 'Invalid slug format'),
+  slug: PortfolioSlugFieldSchema,
 });
 
 export const PageCreateValidator = z.object({

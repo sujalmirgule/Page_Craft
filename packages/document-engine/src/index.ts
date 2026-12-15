@@ -1,4 +1,129 @@
-import type { BlockSchema, PageSchema, PortfolioDocument } from '@pagecraft/types';
+import type { BlockSchema, PageSchema, PortfolioDocument, ThemeConfig } from '@pagecraft/types';
+
+function deepCloneJson<T>(value: T): T {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => deepCloneJson(item)) as unknown as T;
+  }
+  const copy: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+    if (val !== undefined) {
+      copy[key] = deepCloneJson(val);
+    }
+  }
+  return copy as T;
+}
+
+function defaultGenerateId(prefix: 'portfolio' | 'page' | 'block'): string {
+  const randomUuid = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID?.();
+  if (randomUuid) {
+    return `${prefix}-${randomUuid}`;
+  }
+  const rand = Math.random().toString(16).slice(2, 10);
+  return `${prefix}-${Date.now().toString(16)}-${rand}`;
+}
+
+export interface ClonePortfolioOptions {
+  newPortfolioId?: string;
+  slug: string;
+  title?: string;
+  ownerId?: string;
+  workspaceId?: string;
+  generateId?: (prefix: 'portfolio' | 'page' | 'block') => string;
+  now?: string;
+}
+
+/**
+ * Pure deep-cloning operation for Portfolio Duplication (FR-10).
+ * Assigns independent portfolio, page, and block identities, remaps navigation pageIds,
+ * preserves theme/pages/blocks/content, and resets published/custom-domain state.
+ */
+export function clonePortfolioDocument(
+  source: PortfolioDocument,
+  options: ClonePortfolioOptions
+): PortfolioDocument {
+  const genId = options.generateId ?? defaultGenerateId;
+  const timestamp = options.now ?? new Date().toISOString();
+  const normalizedSlug = options.slug.toLowerCase().trim();
+  if (!normalizedSlug) {
+    throw new Error('INVALID_SLUG: Target duplicate slug is required');
+  }
+
+  const pageIdMap = new Map<string, string>();
+  const clonedPages: PageSchema[] = (source.pages || []).map((sourcePage) => {
+    const nextPageId = genId('page');
+    pageIdMap.set(sourcePage.id, nextPageId);
+
+    const clonedBlocks: BlockSchema[] = normalizeBlockOrder(
+      (sourcePage.blocks || []).map((sourceBlock) => {
+        const cloned = deepCloneJson(sourceBlock);
+        return {
+          ...cloned,
+          id: genId('block'),
+        };
+      })
+    );
+
+    return {
+      id: nextPageId,
+      slug: sourcePage.slug,
+      title: sourcePage.title,
+      isHomePage: Boolean(sourcePage.isHomePage),
+      isVisible: sourcePage.isVisible ?? true,
+      ...(sourcePage.seoDescription !== undefined ? { seoDescription: sourcePage.seoDescription } : {}),
+      blocks: clonedBlocks,
+    };
+  });
+
+  const remappedLinks = (source.navigation?.links || [])
+    .filter((link) => pageIdMap.has(link.pageId))
+    .map((link) => ({
+      label: link.label,
+      pageId: pageIdMap.get(link.pageId)!,
+    }));
+
+  const rawTitle = options.title !== undefined ? options.title.trim() : `${source.title} (Copy)`;
+  const nextTitle = (rawTitle || `${source.title} (Copy)`).slice(0, 120);
+
+  return {
+    id: options.newPortfolioId ?? genId('portfolio'),
+    schemaVersion: source.schemaVersion,
+    ownerId: options.ownerId ?? source.ownerId,
+    workspaceId: options.workspaceId ?? source.workspaceId,
+    slug: normalizedSlug,
+    title: nextTitle,
+    isPublished: false,
+    settings: deepCloneJson(source.settings ?? { allowSearchIndexing: true }),
+    seo: deepCloneJson(source.seo ?? { metaTitle: '', metaDescription: '' }),
+    theme: deepCloneJson(source.theme),
+    navigation: {
+      showNavbar: source.navigation?.showNavbar ?? true,
+      sticky: source.navigation?.sticky ?? true,
+      links: remappedLinks,
+    },
+    pages: clonedPages,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+/**
+ * Pure theme application helper: replaces only the document theme while leaving
+ * all pages, blocks, content, navigation, SEO, settings, and slug completely untouched.
+ */
+export function applyThemeToPortfolioDocument(
+  source: PortfolioDocument,
+  nextTheme: ThemeConfig,
+  updatedAt?: string
+): PortfolioDocument {
+  return {
+    ...source,
+    theme: deepCloneJson(nextTheme),
+    updatedAt: updatedAt ?? new Date().toISOString(),
+  };
+}
 
 /**
  * Normalizes `order` properties sequentially (0, 1, 2, ...) without mutating inputs

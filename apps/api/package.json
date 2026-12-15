@@ -14,6 +14,7 @@
     "@pagecraft/document-engine": "*",
     "@pagecraft/permissions": "*",
     "@pagecraft/schema": "*",
+    "@pagecraft/theme-engine": "*",
     "@pagecraft/types": "*",
     "@pagecraft/validation": "*",
     "bcryptjs": "^3.0.3",
