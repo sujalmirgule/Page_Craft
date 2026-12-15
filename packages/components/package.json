@@ -9,7 +9,10 @@
     ".": "./src/index.tsx"
   },
   "dependencies": {
+    "@pagecraft/schema": "*",
+    "@pagecraft/theme-engine": "*",
     "@pagecraft/types": "*",
+    "@pagecraft/validation": "*",
     "clsx": "^2.1.1",
     "tailwind-merge": "^2.5.4"
   },
