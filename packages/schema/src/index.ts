@@ -2,12 +2,23 @@ import type {
   PortfolioDocument,
   PageSchema,
   BlockType,
+  OfficialBlockType,
+  BlockSchema,
+  HeroBlock,
   HeaderBlock,
   AboutBlock,
   ProjectsBlock,
   SkillsBlock,
   ExperienceBlock,
-  ContactBlock
+  ContactBlock,
+  EducationBlock,
+  CertificationsBlock,
+  ServicesBlock,
+  TestimonialsBlock,
+  SocialLinksBlock,
+  ImageGalleryBlock,
+  AchievementsBlock,
+  RichTextBlock
 } from '@pagecraft/types';
 
 export const CURRENT_SCHEMA_VERSION = 1;
@@ -19,6 +30,23 @@ export const SUPPORTED_BLOCK_TYPES: readonly BlockType[] = [
   'skills',
   'experience',
   'contact'
+] as const;
+
+export const OFFICIAL_BLOCK_TYPES: readonly OfficialBlockType[] = [
+  'hero',
+  'about',
+  'projects',
+  'skills',
+  'experience',
+  'contact',
+  'education',
+  'certifications',
+  'services',
+  'testimonials',
+  'social-links',
+  'image-gallery',
+  'achievements',
+  'rich-text'
 ] as const;
 
 export const DEFAULT_THEME = {
@@ -33,6 +61,25 @@ export const DEFAULT_THEME = {
   borderRadius: 'md' as const,
   darkMode: true,
 };
+
+export function createDefaultHeroBlock(id: string): HeroBlock {
+  return {
+    id,
+    type: 'hero',
+    order: 0,
+    padding: { top: 48, bottom: 48 },
+    hidden: false,
+    content: {
+      fullName: 'Alex Morgan',
+      headline: 'Full-Stack Software Engineer & System Architect',
+      bioShort: 'Building resilient web platforms and real-time distributed applications.',
+      socialLinks: [
+        { platform: 'GitHub', url: 'https://github.com' },
+        { platform: 'LinkedIn', url: 'https://linkedin.com' }
+      ]
+    }
+  };
+}
 
 export function createDefaultHeaderBlock(id: string): HeaderBlock {
   return {
@@ -158,6 +205,205 @@ export function createDefaultContactBlock(id: string): ContactBlock {
       showContactForm: true
     }
   };
+}
+
+export function createDefaultEducationBlock(id: string): EducationBlock {
+  return {
+    id,
+    type: 'education',
+    order: 6,
+    padding: { top: 40, bottom: 40 },
+    hidden: false,
+    content: {
+      title: 'Education',
+      entries: [
+        {
+          id: 'edu-1',
+          institution: 'State University of Technology',
+          degree: 'B.S. in Computer Science',
+          fieldOfStudy: 'Distributed Systems',
+          startDate: '2018-09',
+          endDate: '2022-05',
+          grade: '3.9 GPA',
+          highlights: ['Dean’s List Honors', 'Distributed Systems Capstone Award']
+        }
+      ]
+    }
+  };
+}
+
+export function createDefaultCertificationsBlock(id: string): CertificationsBlock {
+  return {
+    id,
+    type: 'certifications',
+    order: 7,
+    padding: { top: 40, bottom: 40 },
+    hidden: false,
+    content: {
+      title: 'Certifications',
+      items: [
+        {
+          id: 'cert-1',
+          name: 'MongoDB Certified Developer Associate',
+          issuer: 'MongoDB University',
+          issueDate: '2024-06',
+          credentialId: 'MDB-DEV-1042'
+        }
+      ]
+    }
+  };
+}
+
+export function createDefaultServicesBlock(id: string): ServicesBlock {
+  return {
+    id,
+    type: 'services',
+    order: 8,
+    padding: { top: 40, bottom: 40 },
+    hidden: false,
+    content: {
+      title: 'Services',
+      servicesList: [
+        {
+          id: 'srv-1',
+          name: 'Full-Stack Architecture & MVP Delivery',
+          description: 'End-to-end design and implementation of scalable React + Node.js web platforms.',
+          priceLabel: 'Project-based',
+          deliverables: ['System Architecture', 'REST / WebSocket API', 'Responsive Frontend']
+        }
+      ]
+    }
+  };
+}
+
+export function createDefaultTestimonialsBlock(id: string): TestimonialsBlock {
+  return {
+    id,
+    type: 'testimonials',
+    order: 9,
+    padding: { top: 40, bottom: 40 },
+    hidden: false,
+    content: {
+      title: 'Testimonials',
+      items: [
+        {
+          id: 'test-1',
+          authorName: 'Jordan Lee',
+          authorRole: 'VP of Engineering',
+          company: 'Acme Systems',
+          quote: 'Alex consistently delivers clean, resilient architecture ahead of schedule.',
+          rating: 5
+        }
+      ]
+    }
+  };
+}
+
+export function createDefaultSocialLinksBlock(id: string): SocialLinksBlock {
+  return {
+    id,
+    type: 'social-links',
+    order: 10,
+    padding: { top: 32, bottom: 32 },
+    hidden: false,
+    content: {
+      title: 'Connect',
+      layout: 'pills',
+      links: [
+        { platform: 'GitHub', url: 'https://github.com', label: 'GitHub' },
+        { platform: 'LinkedIn', url: 'https://linkedin.com', label: 'LinkedIn' }
+      ]
+    }
+  };
+}
+
+export function createDefaultImageGalleryBlock(id: string): ImageGalleryBlock {
+  return {
+    id,
+    type: 'image-gallery',
+    order: 11,
+    padding: { top: 40, bottom: 40 },
+    hidden: false,
+    content: {
+      title: 'Gallery',
+      columns: 3,
+      images: [
+        {
+          id: 'img-1',
+          url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800',
+          alt: 'Workspace setup',
+          caption: 'Engineering studio showcase'
+        }
+      ]
+    }
+  };
+}
+
+export function createDefaultAchievementsBlock(id: string): AchievementsBlock {
+  return {
+    id,
+    type: 'achievements',
+    order: 12,
+    padding: { top: 40, bottom: 40 },
+    hidden: false,
+    content: {
+      title: 'Achievements & Awards',
+      items: [
+        {
+          id: 'ach-1',
+          title: 'Open Source Maintainer Award',
+          issuer: 'TypeScript Community',
+          date: '2025-03',
+          description: 'Recognized for 10,000+ stars and contributions to developer tooling.'
+        }
+      ]
+    }
+  };
+}
+
+export function createDefaultRichTextBlock(id: string): RichTextBlock {
+  return {
+    id,
+    type: 'rich-text',
+    order: 13,
+    padding: { top: 32, bottom: 32 },
+    hidden: false,
+    content: {
+      title: 'Notes',
+      body: 'Write custom formatted notes, essays, or technical overview content here.',
+      format: 'markdown'
+    }
+  };
+}
+
+const BLOCK_FACTORY_MAP: Record<BlockType, (id: string) => BlockSchema> = {
+  hero: createDefaultHeroBlock,
+  header: createDefaultHeaderBlock,
+  about: createDefaultAboutBlock,
+  projects: createDefaultProjectsBlock,
+  skills: createDefaultSkillsBlock,
+  experience: createDefaultExperienceBlock,
+  contact: createDefaultContactBlock,
+  education: createDefaultEducationBlock,
+  certifications: createDefaultCertificationsBlock,
+  services: createDefaultServicesBlock,
+  testimonials: createDefaultTestimonialsBlock,
+  'social-links': createDefaultSocialLinksBlock,
+  'image-gallery': createDefaultImageGalleryBlock,
+  achievements: createDefaultAchievementsBlock,
+  'rich-text': createDefaultRichTextBlock,
+};
+
+export function createDefaultBlock(type: BlockType, id: string, order?: number): BlockSchema {
+  const factory = BLOCK_FACTORY_MAP[type];
+  if (!factory) {
+    throw new Error(`Unsupported block type: ${type}`);
+  }
+  const block = factory(id);
+  if (typeof order === 'number') {
+    return { ...block, order };
+  }
+  return block;
 }
 
 export function createStarterPortfolio(ownerId: string, workspaceId: string, slug: string): PortfolioDocument {

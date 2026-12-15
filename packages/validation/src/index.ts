@@ -1,13 +1,76 @@
 import { z } from 'zod';
 
+export const OfficialBlockTypeSchema = z.enum([
+  'hero',
+  'about',
+  'projects',
+  'skills',
+  'experience',
+  'contact',
+  'education',
+  'certifications',
+  'services',
+  'testimonials',
+  'social-links',
+  'image-gallery',
+  'achievements',
+  'rich-text',
+]);
+
 export const BlockTypeSchema = z.enum([
+  'hero',
   'header',
   'about',
   'projects',
   'skills',
   'experience',
-  'contact'
+  'contact',
+  'education',
+  'certifications',
+  'services',
+  'testimonials',
+  'social-links',
+  'image-gallery',
+  'achievements',
+  'rich-text',
 ]);
+
+export const BlockStylesValidator = z.object({
+  backgroundColor: z.string().max(40).optional(),
+  textColor: z.string().max(40).optional(),
+  textAlign: z.enum(['left', 'center', 'right']).optional(),
+  maxWidth: z.string().max(20).optional(),
+  borderRadius: z.enum(['none', 'sm', 'md', 'lg', 'full']).optional(),
+});
+
+const responsiveNumberSchema = z.object({
+  desktop: z.number().min(0).max(400).optional(),
+  tablet: z.number().min(0).max(400).optional(),
+  mobile: z.number().min(0).max(400).optional(),
+});
+
+const responsiveStringSchema = z.object({
+  desktop: z.string().max(30).optional(),
+  tablet: z.string().max(30).optional(),
+  mobile: z.string().max(30).optional(),
+});
+
+export const BlockResponsiveValidator = z.object({
+  paddingTop: responsiveNumberSchema.optional(),
+  paddingBottom: responsiveNumberSchema.optional(),
+  fontSize: responsiveStringSchema.optional(),
+  columns: z.object({
+    desktop: z.number().int().min(1).max(6).optional(),
+    tablet: z.number().int().min(1).max(4).optional(),
+    mobile: z.number().int().min(1).max(2).optional(),
+  }).optional(),
+});
+
+export const BlockVisibilityValidator = z.object({
+  desktop: z.boolean().optional(),
+  tablet: z.boolean().optional(),
+  mobile: z.boolean().optional(),
+});
 
 export const BaseBlockSchema = z.object({
   id: z.string().min(1),
@@ -18,24 +81,34 @@ export const BaseBlockSchema = z.object({
     bottom: z.number().min(0).max(200),
   }),
   hidden: z.boolean().default(false),
+  styles: BlockStylesValidator.optional(),
+  responsive: BlockResponsiveValidator.optional(),
+  visibility: BlockVisibilityValidator.optional(),
+});
+
+export const HeroContentValidator = z.object({
+  avatarUrl: z.string().url().optional().or(z.literal('')),
+  fullName: z.string().min(1, 'Full name is required').max(100),
+  headline: z.string().max(200),
+  bioShort: z.string().max(500),
+  socialLinks: z.array(z.object({
+    platform: z.string().min(1),
+    url: z.string().url(),
+  })),
+  ctaButton: z.object({
+    label: z.string().min(1),
+    url: z.string().min(1),
+  }).optional(),
+});
+
+export const HeroBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('hero'),
+  content: HeroContentValidator,
 });
 
 export const HeaderBlockSchema = BaseBlockSchema.extend({
   type: z.literal('header'),
-  content: z.object({
-    avatarUrl: z.string().url().optional().or(z.literal('')),
-    fullName: z.string().min(1, 'Full name is required').max(100),
-    headline: z.string().max(200),
-    bioShort: z.string().max(500),
-    socialLinks: z.array(z.object({
-      platform: z.string().min(1),
-      url: z.string().url(),
-    })),
-    ctaButton: z.object({
-      label: z.string().min(1),
-      url: z.string().min(1),
-    }).optional(),
-  }),
+  content: HeroContentValidator,
 });
 
 export const AboutBlockSchema = BaseBlockSchema.extend({
@@ -104,13 +177,135 @@ export const ContactBlockSchema = BaseBlockSchema.extend({
   }),
 });
 
+export const EducationBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('education'),
+  content: z.object({
+    title: z.string().min(1).max(100),
+    entries: z.array(z.object({
+      id: z.string().min(1),
+      institution: z.string().min(1).max(150),
+      degree: z.string().min(1).max(150),
+      fieldOfStudy: z.string().max(150).optional(),
+      startDate: z.string().min(1),
+      endDate: z.string().min(1),
+      grade: z.string().max(40).optional(),
+      highlights: z.array(z.string().max(300)),
+    })),
+  }),
+});
+
+export const CertificationsBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('certifications'),
+  content: z.object({
+    title: z.string().min(1).max(100),
+    items: z.array(z.object({
+      id: z.string().min(1),
+      name: z.string().min(1).max(150),
+      issuer: z.string().min(1).max(150),
+      issueDate: z.string().min(1),
+      expiryDate: z.string().optional(),
+      credentialId: z.string().max(100).optional(),
+      credentialUrl: z.string().url().optional().or(z.literal('')),
+    })),
+  }),
+});
+
+export const ServicesBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('services'),
+  content: z.object({
+    title: z.string().min(1).max(100),
+    servicesList: z.array(z.object({
+      id: z.string().min(1),
+      name: z.string().min(1).max(120),
+      description: z.string().max(1000),
+      priceLabel: z.string().max(60).optional(),
+      deliverables: z.array(z.string().max(200)),
+    })),
+  }),
+});
+
+export const TestimonialsBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('testimonials'),
+  content: z.object({
+    title: z.string().min(1).max(100),
+    items: z.array(z.object({
+      id: z.string().min(1),
+      authorName: z.string().min(1).max(100),
+      authorRole: z.string().min(1).max(100),
+      company: z.string().max(100).optional(),
+      quote: z.string().min(1).max(1000),
+      avatarUrl: z.string().url().optional().or(z.literal('')),
+      rating: z.number().int().min(1).max(5).optional(),
+    })),
+  }),
+});
+
+export const SocialLinksBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('social-links'),
+  content: z.object({
+    title: z.string().min(1).max(100),
+    layout: z.enum(['row', 'grid', 'pills']).default('pills'),
+    links: z.array(z.object({
+      platform: z.string().min(1).max(50),
+      url: z.string().url(),
+      label: z.string().max(60).optional(),
+    })),
+  }),
+});
+
+export const ImageGalleryBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('image-gallery'),
+  content: z.object({
+    title: z.string().min(1).max(100),
+    columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
+    images: z.array(z.object({
+      id: z.string().min(1),
+      url: z.string().url(),
+      alt: z.string().max(200),
+      caption: z.string().max(300).optional(),
+    })),
+  }),
+});
+
+export const AchievementsBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('achievements'),
+  content: z.object({
+    title: z.string().min(1).max(100),
+    items: z.array(z.object({
+      id: z.string().min(1),
+      title: z.string().min(1).max(150),
+      issuer: z.string().max(120).optional(),
+      date: z.string().max(40).optional(),
+      description: z.string().max(600),
+    })),
+  }),
+});
+
+export const RichTextBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('rich-text'),
+  content: z.object({
+    title: z.string().max(100).optional(),
+    body: z.string().min(1).max(20000),
+    format: z.enum(['markdown', 'plain']).default('markdown'),
+  }),
+});
+
 export const BlockSchemaValidator = z.discriminatedUnion('type', [
+  HeroBlockSchema,
   HeaderBlockSchema,
   AboutBlockSchema,
   ProjectsBlockSchema,
   SkillsBlockSchema,
   ExperienceBlockSchema,
   ContactBlockSchema,
+  EducationBlockSchema,
+  CertificationsBlockSchema,
+  ServicesBlockSchema,
+  TestimonialsBlockSchema,
+  SocialLinksBlockSchema,
+  ImageGalleryBlockSchema,
+  AchievementsBlockSchema,
+  RichTextBlockSchema,
 ]);
 
 export const PageSchemaValidator = z.object({
@@ -328,4 +523,40 @@ export const NavigationReorderValidator = z.object({
   links: z.array(NavigationLinkValidator).optional(),
   pageIds: z.array(z.string().min(1)).optional(),
 });
+
+export const BlockCreateValidator = z.object({
+  type: BlockTypeSchema,
+  content: z.record(z.any()).optional(),
+  padding: z.object({
+    top: z.number().min(0).max(200),
+    bottom: z.number().min(0).max(200),
+  }).optional(),
+  hidden: z.boolean().optional().default(false),
+  styles: BlockStylesValidator.optional(),
+  responsive: BlockResponsiveValidator.optional(),
+  visibility: BlockVisibilityValidator.optional(),
+  position: z.number().int().min(0).optional(),
+});
+
+export const BlockUpdateValidator = z.object({
+  content: z.record(z.any()).optional(),
+  padding: z.object({
+    top: z.number().min(0).max(200).optional(),
+    bottom: z.number().min(0).max(200).optional(),
+  }).optional(),
+  hidden: z.boolean().optional(),
+  styles: BlockStylesValidator.optional(),
+  responsive: BlockResponsiveValidator.optional(),
+  visibility: BlockVisibilityValidator.optional(),
+});
+
+export const BlockReorderValidator = z.object({
+  blockIds: z.array(z.string().min(1)).min(1).optional(),
+  startIndex: z.number().int().min(0).optional(),
+  endIndex: z.number().int().min(0).optional(),
+}).refine(
+  (data) => Boolean(data.blockIds) || (typeof data.startIndex === 'number' && typeof data.endIndex === 'number'),
+  { message: 'Either blockIds array or startIndex and endIndex must be provided' }
+);
+
 

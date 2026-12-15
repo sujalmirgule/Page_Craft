@@ -14,6 +14,7 @@ import { createStarterPortfolio } from '@pagecraft/schema';
 import { can } from '@pagecraft/permissions';
 import type { ApiResponse } from '@pagecraft/types';
 import { registerPageAndNavigationRoutes } from './page.routes';
+import { registerBlockRoutes } from './block.routes';
 
 export function createPortfolioRouter(jwtAccessSecret: string): Router {
   const router = Router();
@@ -404,8 +405,9 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
     }
   );
 
-  // Register nested Page CRUD and Navigation routes
+  // Register nested Page CRUD, Navigation, and Block CRUD routes
   registerPageAndNavigationRoutes(router);
+  registerBlockRoutes(router);
 
   return router;
 }

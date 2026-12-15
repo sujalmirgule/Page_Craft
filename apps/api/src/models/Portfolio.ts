@@ -47,7 +47,23 @@ const BlockSubSchema = new Schema(
     },
     type: {
       type: String,
-      enum: ['header', 'about', 'projects', 'skills', 'experience', 'contact'],
+      enum: [
+        'hero',
+        'header',
+        'about',
+        'projects',
+        'skills',
+        'experience',
+        'contact',
+        'education',
+        'certifications',
+        'services',
+        'testimonials',
+        'social-links',
+        'image-gallery',
+        'achievements',
+        'rich-text',
+      ],
       required: [true, 'Block type is required'],
     },
     order: {
@@ -63,12 +79,21 @@ const BlockSubSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    styles: {
+      type: Schema.Types.Mixed,
+    },
+    responsive: {
+      type: Schema.Types.Mixed,
+    },
+    visibility: {
+      type: Schema.Types.Mixed,
+    },
     content: {
       type: Schema.Types.Mixed,
       required: [true, 'Block content payload is required'],
       validate: {
         validator: function (this: any, val: any) {
-          const blockObj = {
+          const blockObj: Record<string, any> = {
             id: this.id || 'block-id',
             type: this.type,
             order: typeof this.order === 'number' ? this.order : 0,
@@ -76,10 +101,13 @@ const BlockSubSchema = new Schema(
             hidden: Boolean(this.hidden),
             content: val,
           };
+          if (this.styles !== undefined) blockObj.styles = this.styles;
+          if (this.responsive !== undefined) blockObj.responsive = this.responsive;
+          if (this.visibility !== undefined) blockObj.visibility = this.visibility;
           const result = BlockSchemaValidator.safeParse(blockObj);
           return result.success;
         },
-        message: (props: any) => `Invalid polymorphic block content payload`,
+        message: () => `Invalid polymorphic block content payload`,
       },
     },
   },
