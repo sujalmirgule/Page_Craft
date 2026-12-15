@@ -1,0 +1,44 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+    ports:
+      - "4000:4000"
+    env_file:
+      - ../../apps/api/.env
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  realtime:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.realtime
+    ports:
+      - "4002:4002"
+    env_file:
+      - ../../apps/realtime/.env
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.worker
+    env_file:
+      - ../../apps/worker/.env
+    depends_on:
+      redis:
+        condition: service_healthy

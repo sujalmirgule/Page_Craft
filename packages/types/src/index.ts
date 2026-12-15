@@ -6,12 +6,25 @@ export type PlanTier = 'free' | 'pro' | 'business';
 
 export type WorkspaceRole = 'owner' | 'editor' | 'viewer';
 
+export type UserRole = 'user' | 'super_admin' | 'admin';
+
+export interface OAuthProviders {
+  googleId?: string;
+  githubId?: string;
+}
+
 export interface User {
   id: string;
   email: string;
   name: string;
   avatarUrl?: string;
   plan: PlanTier;
+  role: UserRole;
+  tokenVersion?: number;
+  oauthProviders?: OAuthProviders;
+  razorpayCustomerId?: string;
+  subscriptionExpiresAt?: string;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -77,13 +90,52 @@ export interface CustomDomainConfig {
 // Polymorphic Content Blocks
 // ------------------------------------------
 
-export type BlockType = 
-  | 'header'
+export type OfficialBlockType =
+  | 'hero'
   | 'about'
   | 'projects'
   | 'skills'
   | 'experience'
-  | 'contact';
+  | 'contact'
+  | 'education'
+  | 'certifications'
+  | 'services'
+  | 'testimonials'
+  | 'social-links'
+  | 'image-gallery'
+  | 'achievements'
+  | 'rich-text';
+
+export type BlockType = OfficialBlockType | 'header';
+
+export type BreakpointKey = 'desktop' | 'tablet' | 'mobile';
+
+export type ResponsiveValue<T> = {
+  desktop?: T;
+  tablet?: T;
+  mobile?: T;
+};
+
+export interface BlockStyles {
+  backgroundColor?: string;
+  textColor?: string;
+  textAlign?: 'left' | 'center' | 'right';
+  maxWidth?: string;
+  borderRadius?: 'none' | 'sm' | 'md' | 'lg' | 'full';
+}
+
+export interface BlockResponsiveConfig {
+  paddingTop?: ResponsiveValue<number>;
+  paddingBottom?: ResponsiveValue<number>;
+  fontSize?: ResponsiveValue<string>;
+  columns?: ResponsiveValue<number>;
+}
+
+export interface BlockVisibilityConfig {
+  desktop?: boolean;
+  tablet?: boolean;
+  mobile?: boolean;
+}
 
 export interface BaseBlock {
   id: string;
@@ -91,18 +143,28 @@ export interface BaseBlock {
   order: number;
   padding: { top: number; bottom: number };
   hidden: boolean;
+  styles?: BlockStyles;
+  responsive?: BlockResponsiveConfig;
+  visibility?: BlockVisibilityConfig;
+}
+
+export interface HeroContent {
+  avatarUrl?: string;
+  fullName: string;
+  headline: string;
+  bioShort: string;
+  socialLinks: Array<{ platform: string; url: string }>;
+  ctaButton?: { label: string; url: string };
+}
+
+export interface HeroBlock extends BaseBlock {
+  type: 'hero';
+  content: HeroContent;
 }
 
 export interface HeaderBlock extends BaseBlock {
   type: 'header';
-  content: {
-    avatarUrl?: string;
-    fullName: string;
-    headline: string;
-    bioShort: string;
-    socialLinks: Array<{ platform: string; url: string }>;
-    ctaButton?: { label: string; url: string };
-  };
+  content: HeroContent;
 }
 
 export interface AboutBlock extends BaseBlock {
@@ -175,13 +237,149 @@ export interface ContactBlock extends BaseBlock {
   };
 }
 
-export type BlockSchema = 
-  | HeaderBlock 
-  | AboutBlock 
-  | ProjectsBlock 
-  | SkillsBlock 
-  | ExperienceBlock 
-  | ContactBlock;
+export interface EducationItem {
+  id: string;
+  institution: string;
+  degree: string;
+  fieldOfStudy?: string;
+  startDate: string;
+  endDate: string;
+  grade?: string;
+  highlights: string[];
+}
+
+export interface EducationBlock extends BaseBlock {
+  type: 'education';
+  content: {
+    title: string;
+    entries: EducationItem[];
+  };
+}
+
+export interface CertificationItem {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate: string;
+  expiryDate?: string;
+  credentialId?: string;
+  credentialUrl?: string;
+}
+
+export interface CertificationsBlock extends BaseBlock {
+  type: 'certifications';
+  content: {
+    title: string;
+    items: CertificationItem[];
+  };
+}
+
+export interface ServiceItem {
+  id: string;
+  name: string;
+  description: string;
+  priceLabel?: string;
+  deliverables: string[];
+}
+
+export interface ServicesBlock extends BaseBlock {
+  type: 'services';
+  content: {
+    title: string;
+    servicesList: ServiceItem[];
+  };
+}
+
+export interface TestimonialItem {
+  id: string;
+  authorName: string;
+  authorRole: string;
+  company?: string;
+  quote: string;
+  avatarUrl?: string;
+  rating?: number;
+}
+
+export interface TestimonialsBlock extends BaseBlock {
+  type: 'testimonials';
+  content: {
+    title: string;
+    items: TestimonialItem[];
+  };
+}
+
+export interface SocialLinkItem {
+  platform: string;
+  url: string;
+  label?: string;
+}
+
+export interface SocialLinksBlock extends BaseBlock {
+  type: 'social-links';
+  content: {
+    title: string;
+    layout: 'row' | 'grid' | 'pills';
+    links: SocialLinkItem[];
+  };
+}
+
+export interface GalleryImageItem {
+  id: string;
+  url: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface ImageGalleryBlock extends BaseBlock {
+  type: 'image-gallery';
+  content: {
+    title: string;
+    columns: 2 | 3 | 4;
+    images: GalleryImageItem[];
+  };
+}
+
+export interface AchievementItem {
+  id: string;
+  title: string;
+  issuer?: string;
+  date?: string;
+  description: string;
+}
+
+export interface AchievementsBlock extends BaseBlock {
+  type: 'achievements';
+  content: {
+    title: string;
+    items: AchievementItem[];
+  };
+}
+
+export interface RichTextBlock extends BaseBlock {
+  type: 'rich-text';
+  content: {
+    title?: string;
+    body: string;
+    format: 'markdown' | 'plain';
+  };
+}
+
+export type BlockSchema =
+  | HeroBlock
+  | HeaderBlock
+  | AboutBlock
+  | ProjectsBlock
+  | SkillsBlock
+  | ExperienceBlock
+  | ContactBlock
+  | EducationBlock
+  | CertificationsBlock
+  | ServicesBlock
+  | TestimonialsBlock
+  | SocialLinksBlock
+  | ImageGalleryBlock
+  | AchievementsBlock
+  | RichTextBlock;
 
 export interface PageSchema {
   id: string;
@@ -208,6 +406,68 @@ export interface PortfolioDocument {
   theme: ThemeConfig;
   navigation: NavigationConfig;
   pages: PageSchema[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ------------------------------------------
+// Ecosystem & Telemetry Domain Models
+// ------------------------------------------
+
+export type ShowcaseCategory =
+  | 'software-engineer'
+  | 'designer'
+  | 'product-manager'
+  | 'student'
+  | 'other';
+
+export interface ShowcaseTemplate {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  thumbnailUrl?: string;
+  authorId: string;
+  authorName: string;
+  category: ShowcaseCategory;
+  tags: string[];
+  portfolioSnapshot: PortfolioDocument;
+  isFeatured: boolean;
+  cloneCount: number;
+  upvotes: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AuditStatus = 'success' | 'failure';
+
+export interface AuditLog {
+  id: string;
+  userId?: string;
+  workspaceId?: string;
+  action: string;
+  targetEntity: string;
+  targetId: string;
+  ipAddress?: string;
+  userAgent?: string;
+  diff?: Record<string, any>;
+  status: AuditStatus;
+  createdAt: string;
+}
+
+export interface AnalyticsRollup {
+  id: string;
+  portfolioId: string;
+  date: string; // YYYY-MM-DD
+  views: number;
+  uniqueVisitors: number;
+  referrers: Array<{ source: string; count: number }>;
+  countries: Array<{ country: string; count: number }>;
+  devices: {
+    desktop: number;
+    mobile: number;
+    tablet: number;
+  };
   createdAt: string;
   updatedAt: string;
 }

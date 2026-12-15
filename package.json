@@ -15,9 +15,21 @@
     "dev:explorer": "npm --workspace=@pagecraft/explorer run dev",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npx tsx scripts/verify-monorepo.mjs"
+    "test": "npx tsx scripts/verify-monorepo.mjs",
+    "test:phase2": "npx tsx scripts/verify-phase2-database.mjs",
+    "test:phase3": "npx tsx scripts/verify-phase3-auth.mjs",
+    "test:phase4": "npx tsx scripts/verify-phase4-portfolio.mjs",
+    "test:phase4:pages": "npx tsx scripts/verify-phase4-pages.mjs",
+    "test:phase4:blocks": "npx tsx scripts/verify-phase4-blocks.mjs",
+    "test:phase4:renderer": "npx tsx scripts/verify-phase4-renderer.tsx",
+    "test:phase4:duplication": "npx tsx scripts/verify-phase4-duplication-theme.mjs",
+    "test:phase4:responsive": "npx tsx scripts/verify-phase4-responsive.tsx",
+    "test:integration:mongodb": "npx tsx scripts/verify-full-platform-mongodb.mjs",
+    "test:integration:ai-voice": "npx tsx scripts/verify-ai-voice-auth-dnd.mjs",
+    "test:all": "npx tsx scripts/verify-monorepo.mjs && npx tsx scripts/verify-phase2-database.mjs && npx tsx scripts/verify-phase3-auth.mjs && npx tsx scripts/verify-phase4-portfolio.mjs && npx tsx scripts/verify-phase4-pages.mjs && npx tsx scripts/verify-phase4-blocks.mjs && npx tsx scripts/verify-phase4-renderer.tsx && npx tsx scripts/verify-phase4-duplication-theme.mjs && npx tsx scripts/verify-phase4-responsive.tsx && npx tsx scripts/verify-full-platform-mongodb.mjs && npx tsx scripts/verify-ai-voice-auth-dnd.mjs"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^12.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.6.3"
   }
