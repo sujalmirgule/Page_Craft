@@ -72,6 +72,21 @@ export const BlockVisibilityValidator = z.object({
   mobile: z.boolean().optional(),
 });
 
+export const ElementStyleOverrideValidator = z.object({
+  color: z.string().regex(/^#[0-9A-Fa-f]{3,8}$/, 'Color must be a hex string').optional(),
+  fontSize: z.enum(['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl']).optional(),
+  fontWeight: z.enum(['normal', 'medium', 'semibold', 'bold']).optional(),
+  textAlign: z.enum(['left', 'center', 'right']).optional(),
+  marginTop: z.number().min(0).max(120).optional(),
+  marginBottom: z.number().min(0).max(120).optional(),
+  hidden: z.boolean().optional(),
+});
+
+export const ElementStylesMapValidator = z.record(
+  z.string().min(1),
+  ElementStyleOverrideValidator
+);
+
 export const BaseBlockSchema = z.object({
   id: z.string().min(1),
   type: BlockTypeSchema,
@@ -84,10 +99,16 @@ export const BaseBlockSchema = z.object({
   styles: BlockStylesValidator.optional(),
   responsive: BlockResponsiveValidator.optional(),
   visibility: BlockVisibilityValidator.optional(),
+  elementStyles: ElementStylesMapValidator.optional(),
 });
 
+export const SafeMediaUrlSchema = z
+  .string()
+  .url()
+  .or(z.string().regex(/^\/(?!\/)[a-zA-Z0-9_./-]+$/, 'Local asset path must start with / and avoid protocol-relative //'));
+
 export const HeroContentValidator = z.object({
-  avatarUrl: z.string().url().optional().or(z.literal('')),
+  avatarUrl: SafeMediaUrlSchema.optional().or(z.literal('')),
   fullName: z.string().min(1, 'Full name is required').max(100),
   headline: z.string().max(200),
   bioShort: z.string().max(500),
@@ -124,7 +145,7 @@ export const ProjectItemSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1).max(150),
   description: z.string().max(1000),
-  imageUrl: z.string().url().optional().or(z.literal('')),
+  imageUrl: SafeMediaUrlSchema.optional().or(z.literal('')),
   tags: z.array(z.string().max(40)),
   demoUrl: z.string().url().optional().or(z.literal('')),
   repoUrl: z.string().url().optional().or(z.literal('')),
@@ -234,7 +255,7 @@ export const TestimonialsBlockSchema = BaseBlockSchema.extend({
       authorRole: z.string().min(1).max(100),
       company: z.string().max(100).optional(),
       quote: z.string().min(1).max(1000),
-      avatarUrl: z.string().url().optional().or(z.literal('')),
+      avatarUrl: SafeMediaUrlSchema.optional().or(z.literal('')),
       rating: z.number().int().min(1).max(5).optional(),
     })),
   }),
@@ -260,7 +281,7 @@ export const ImageGalleryBlockSchema = BaseBlockSchema.extend({
     columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
     images: z.array(z.object({
       id: z.string().min(1),
-      url: z.string().url(),
+      url: SafeMediaUrlSchema,
       alt: z.string().max(200),
       caption: z.string().max(300).optional(),
     })),
@@ -567,12 +588,12 @@ export const PortfolioUpdateValidator = z.object({
     .object({
       metaTitle: z.string().max(120).optional(),
       metaDescription: z.string().max(300).optional(),
-      ogImageUrl: z.string().url().optional().or(z.literal('')),
+      ogImageUrl: SafeMediaUrlSchema.optional().or(z.literal('')),
     })
     .optional(),
   settings: z
     .object({
-      faviconUrl: z.string().url().optional().or(z.literal('')),
+      faviconUrl: SafeMediaUrlSchema.optional().or(z.literal('')),
       googleAnalyticsId: z.string().max(40).optional().or(z.literal('')),
       allowSearchIndexing: z.boolean().optional(),
     })
@@ -646,6 +667,7 @@ export const BlockCreateValidator = z.object({
   styles: BlockStylesValidator.optional(),
   responsive: BlockResponsiveValidator.optional(),
   visibility: BlockVisibilityValidator.optional(),
+  elementStyles: ElementStylesMapValidator.optional(),
   position: z.number().int().min(0).optional(),
 });
 
@@ -659,6 +681,7 @@ export const BlockUpdateValidator = z.object({
   styles: BlockStylesValidator.optional(),
   responsive: BlockResponsiveValidator.optional(),
   visibility: BlockVisibilityValidator.optional(),
+  elementStyles: ElementStylesMapValidator.optional(),
 });
 
 export const BlockReorderValidator = z.object({

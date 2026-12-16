@@ -30,6 +30,11 @@ export interface BlockRendererProps<TBlock extends BlockSchema = BlockSchema> {
   block: TBlock;
   theme?: ThemeConfig;
   breakpoint?: BreakpointKey;
+  interactive?: boolean;
+  selectedElementPath?: string | null;
+  onSelectElement?: (elementPath: string) => void;
+  onReorderChild?: (listKey: string, fromIndex: number, toIndex: number) => void;
+  showHiddenElements?: boolean;
 }
 
 export interface ComponentDefinition<TBlock extends BlockSchema = BlockSchema> {

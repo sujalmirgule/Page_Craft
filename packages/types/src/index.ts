@@ -137,6 +137,16 @@ export interface BlockVisibilityConfig {
   mobile?: boolean;
 }
 
+export interface ElementStyleOverride {
+  color?: string;
+  fontSize?: 'xs' | 'sm' | 'base' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
+  fontWeight?: 'normal' | 'medium' | 'semibold' | 'bold';
+  textAlign?: 'left' | 'center' | 'right';
+  marginTop?: number;
+  marginBottom?: number;
+  hidden?: boolean;
+}
+
 export interface BaseBlock {
   id: string;
   type: BlockType;
@@ -146,6 +156,7 @@ export interface BaseBlock {
   styles?: BlockStyles;
   responsive?: BlockResponsiveConfig;
   visibility?: BlockVisibilityConfig;
+  elementStyles?: Record<string, ElementStyleOverride>;
 }
 
 export interface HeroContent {

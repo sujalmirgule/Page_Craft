@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'node:crypto';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
 import {
   BlockCreateValidator,
   BlockUpdateValidator,
@@ -18,7 +18,7 @@ import {
   findBlock,
 } from '@pagecraft/document-engine';
 import type { BlockSchema, PageSchema } from '@pagecraft/types';
-import type { IPortfolioDocument } from '../models/Portfolio';
+import type { IPortfolioDocument } from '../models/Portfolio.js';
 
 function sendError(res: Response, status: number, code: string, message: string, details?: any): void {
   res.status(status).json({
@@ -116,7 +116,7 @@ export function registerBlockRoutes(router: Router): void {
         const resolved = resolvePageOr404(portfolio, pageId, res);
         if (!resolved) return;
 
-        const { type, content, padding, hidden, styles, responsive, visibility, position } = req.body;
+        const { type, content, padding, hidden, styles, responsive, visibility, elementStyles, position } = req.body;
 
         if (typeof position === 'number' && (position < 0 || position > resolved.page.blocks.length)) {
           sendError(
@@ -143,6 +143,7 @@ export function registerBlockRoutes(router: Router): void {
         if (styles !== undefined) candidateBlock.styles = styles;
         if (responsive !== undefined) candidateBlock.responsive = responsive;
         if (visibility !== undefined) candidateBlock.visibility = visibility;
+        if (elementStyles !== undefined) candidateBlock.elementStyles = elementStyles;
 
         const parsed = BlockSchemaValidator.safeParse(candidateBlock);
         if (!parsed.success) {
@@ -289,7 +290,7 @@ export function registerBlockRoutes(router: Router): void {
         const existingBlock = resolveBlockOr404(resolved.page, pageId, blockId, res);
         if (!existingBlock) return;
 
-        const { content, padding, hidden, styles, responsive, visibility } = req.body;
+        const { content, padding, hidden, styles, responsive, visibility, elementStyles } = req.body;
         const candidateBlock: Record<string, any> = {
           ...existingBlock,
           padding: padding ? { ...existingBlock.padding, ...padding } : existingBlock.padding,
@@ -305,6 +306,9 @@ export function registerBlockRoutes(router: Router): void {
         }
         if (visibility !== undefined) {
           candidateBlock.visibility = { ...(existingBlock.visibility || {}), ...visibility };
+        }
+        if (elementStyles !== undefined) {
+          candidateBlock.elementStyles = elementStyles;
         }
 
         const parsed = BlockSchemaValidator.safeParse(candidateBlock);

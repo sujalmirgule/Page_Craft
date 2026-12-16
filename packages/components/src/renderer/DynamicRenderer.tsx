@@ -83,6 +83,11 @@ export interface DynamicBlockRendererProps {
   theme?: ThemeConfig;
   breakpoint?: BreakpointKey;
   showHidden?: boolean;
+  interactive?: boolean;
+  selectedElementPath?: string | null;
+  onSelectElement?: (elementPath: string) => void;
+  onReorderChild?: (listKey: string, fromIndex: number, toIndex: number) => void;
+  showHiddenElements?: boolean;
   renderFallback?: (info: BlockFallbackProps) => React.ReactNode;
 }
 
@@ -95,6 +100,11 @@ export const DynamicBlockRenderer: React.FC<DynamicBlockRendererProps> = ({
   theme,
   breakpoint = 'desktop',
   showHidden = false,
+  interactive = false,
+  selectedElementPath = null,
+  onSelectElement,
+  onReorderChild,
+  showHiddenElements,
   renderFallback,
 }) => {
   const renderSafeFallback = (info: BlockFallbackProps): React.ReactNode =>
@@ -186,7 +196,16 @@ export const DynamicBlockRenderer: React.FC<DynamicBlockRendererProps> = ({
         style={{ maxWidth: validBlock.styles?.maxWidth || '1024px' }}
       >
         <BlockErrorBoundary blockId={validBlock.id} blockType={validBlock.type}>
-          <BlockComponent block={validBlock} theme={theme} breakpoint={breakpoint} />
+          <BlockComponent
+            block={validBlock}
+            theme={theme}
+            breakpoint={breakpoint}
+            interactive={interactive}
+            selectedElementPath={selectedElementPath}
+            onSelectElement={onSelectElement}
+            onReorderChild={onReorderChild}
+            showHiddenElements={showHiddenElements ?? interactive}
+          />
         </BlockErrorBoundary>
       </div>
     </section>

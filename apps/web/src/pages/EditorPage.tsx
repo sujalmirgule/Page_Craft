@@ -152,10 +152,13 @@ const SortableCanvasBlock: React.FC<{
   theme: PortfolioDocument['theme'];
   breakpoint: BreakpointKey;
   selected: boolean;
+  selectedElementPath: string | null;
   hasClipboard: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   onSelect: () => void;
+  onSelectElement: (elementPath: string) => void;
+  onReorderChild: (listKey: string, fromIndex: number, toIndex: number) => void;
   onCopy: () => void;
   onPasteBelow: () => void;
   onMoveUp: () => void;
@@ -168,10 +171,13 @@ const SortableCanvasBlock: React.FC<{
   theme,
   breakpoint,
   selected,
+  selectedElementPath,
   hasClipboard,
   canMoveUp,
   canMoveDown,
   onSelect,
+  onSelectElement,
+  onReorderChild,
   onCopy,
   onPasteBelow,
   onMoveUp,
@@ -349,7 +355,16 @@ const SortableCanvasBlock: React.FC<{
         </div>
       )}
 
-      <DynamicBlockRenderer block={block} theme={theme} breakpoint={breakpoint} showHidden />
+      <DynamicBlockRenderer
+        block={block}
+        theme={theme}
+        breakpoint={breakpoint}
+        showHidden
+        interactive
+        selectedElementPath={selected ? selectedElementPath : null}
+        onSelectElement={onSelectElement}
+        onReorderChild={onReorderChild}
+      />
     </div>
   );
 };
@@ -362,6 +377,7 @@ export const EditorPage: React.FC = () => {
     portfolio,
     activePageId,
     selectedBlockId,
+    selectedElementPath,
     breakpoint,
     saveStatus,
     lastSavedAt,
@@ -376,6 +392,7 @@ export const EditorPage: React.FC = () => {
     loadPortfolio,
     setActivePage,
     setSelectedBlock,
+    setSelectedElement,
     setBreakpoint,
     setSaveState,
     setSaveConflict,
@@ -386,6 +403,9 @@ export const EditorPage: React.FC = () => {
     updateBlock,
     removeBlock,
     reorderActivePageBlocks,
+    reorderBlockChildList,
+    duplicateBlockChildItem,
+    removeBlockChildItem,
     copyBlock,
     pasteBlockToActivePage,
     addPage,
@@ -1277,10 +1297,15 @@ export const EditorPage: React.FC = () => {
                         theme={portfolio.theme}
                         breakpoint={breakpoint}
                         selected={selectedBlockId === block.id}
+                        selectedElementPath={selectedBlockId === block.id ? selectedElementPath : null}
                         hasClipboard={Boolean(clipboardBlock)}
                         canMoveUp={index > 0}
                         canMoveDown={index < sortedBlocks.length - 1}
-                        onSelect={() => setSelectedBlock(block.id)}
+                        onSelect={() => setSelectedBlock(block.id, null)}
+                        onSelectElement={(elementPath) => setSelectedBlock(block.id, elementPath)}
+                        onReorderChild={(listKey, fromIndex, toIndex) =>
+                          reorderBlockChildList(activePage.id, block.id, listKey, fromIndex, toIndex)
+                        }
                         onCopy={() => {
                           copyBlock(block);
                           notify('info', 'Block copied', 'Ready to paste on any page.');
@@ -1332,12 +1357,29 @@ export const EditorPage: React.FC = () => {
         >
           <BlockInspector
             block={selectedBlock}
+            selectedElementPath={selectedElementPath}
+            onSelectElement={(elementPath) => setSelectedElement(elementPath)}
             theme={portfolio.theme}
             breakpoint={breakpoint}
             portfolioId={portfolioId || portfolio.id}
             onUpdateBlock={(patch) => {
               if (activePage && selectedBlock) {
                 updateBlock(activePage.id, selectedBlock.id, patch);
+              }
+            }}
+            onReorderChildList={(listPath, fromIndex, toIndex) => {
+              if (activePage && selectedBlock) {
+                reorderBlockChildList(activePage.id, selectedBlock.id, listPath, fromIndex, toIndex);
+              }
+            }}
+            onDuplicateChildItem={(listPath, index) => {
+              if (activePage && selectedBlock) {
+                duplicateBlockChildItem(activePage.id, selectedBlock.id, listPath, index);
+              }
+            }}
+            onRemoveChildItem={(listPath, index) => {
+              if (activePage && selectedBlock) {
+                removeBlockChildItem(activePage.id, selectedBlock.id, listPath, index);
               }
             }}
             onUpdateTheme={updateTheme}

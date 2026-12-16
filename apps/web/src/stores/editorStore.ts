@@ -2,12 +2,20 @@ import { create } from 'zustand';
 import type {
   BlockSchema,
   BreakpointKey,
+  ElementStyleOverride,
   PageSchema,
   PortfolioDocument,
   ThemeConfig,
 } from '@pagecraft/types';
 import {
+  duplicateArrayItem,
   normalizeBlockOrder,
+  remapElementStylesOnArrayDuplicate,
+  remapElementStylesOnArrayRemove,
+  remapElementStylesOnArrayReorder,
+  remapSelectedElementPathOnArrayReorder,
+  removeArrayItem,
+  reorderArrayItems,
   reorderBlocksByIds,
   updatePageInPortfolio,
 } from '@pagecraft/document-engine';
@@ -74,6 +82,7 @@ interface EditorState {
   portfolio: PortfolioDocument | null;
   activePageId: string | null;
   selectedBlockId: string | null;
+  selectedElementPath: string | null;
   breakpoint: BreakpointKey;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
@@ -88,7 +97,8 @@ interface EditorState {
 
   loadPortfolio: (doc: PortfolioDocument) => void;
   setActivePage: (pageId: string) => void;
-  setSelectedBlock: (blockId: string | null) => void;
+  setSelectedBlock: (blockId: string | null, elementPath?: string | null) => void;
+  setSelectedElement: (elementPath: string | null) => void;
   setBreakpoint: (bp: BreakpointKey) => void;
   setSaveState: (
     status: SaveStatus,
@@ -111,6 +121,25 @@ interface EditorState {
   updateBlock: (pageId: string, blockId: string, patch: Partial<BlockSchema>) => void;
   removeBlock: (pageId: string, blockId: string) => void;
   reorderActivePageBlocks: (blockIds: string[]) => void;
+  reorderBlockChildList: (
+    pageId: string,
+    blockId: string,
+    listPath: string,
+    fromIndex: number,
+    toIndex: number
+  ) => void;
+  duplicateBlockChildItem: (
+    pageId: string,
+    blockId: string,
+    listPath: string,
+    index: number
+  ) => void;
+  removeBlockChildItem: (
+    pageId: string,
+    blockId: string,
+    listPath: string,
+    index: number
+  ) => void;
   copyBlock: (block: BlockSchema) => void;
   pasteBlockToActivePage: () => void;
 
@@ -124,10 +153,39 @@ interface EditorState {
   updateSeoAndTitle: (patch: { title?: string; seo?: PortfolioDocument['seo']; settings?: PortfolioDocument['settings'] }) => void;
 }
 
+function mutateContentArrayAtPath(
+  content: Record<string, any>,
+  listPath: string,
+  transform: (items: any[]) => any[]
+): Record<string, any> {
+  const parts = listPath.split('.');
+  if (parts.length === 1) {
+    const key = parts[0];
+    const current = Array.isArray(content[key]) ? content[key] : [];
+    return { ...content, [key]: transform(current) };
+  }
+  if (parts.length === 3 && /^\d+$/.test(parts[1])) {
+    const [parentKey, idxStr, childKey] = parts;
+    const parentIdx = Number(idxStr);
+    const parentArr = Array.isArray(content[parentKey]) ? [...content[parentKey]] : [];
+    if (!parentArr[parentIdx] || typeof parentArr[parentIdx] !== 'object') return content;
+    const subArr = Array.isArray(parentArr[parentIdx][childKey])
+      ? parentArr[parentIdx][childKey]
+      : [];
+    parentArr[parentIdx] = {
+      ...parentArr[parentIdx],
+      [childKey]: transform(subArr),
+    };
+    return { ...content, [parentKey]: parentArr };
+  }
+  return content;
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   portfolio: null,
   activePageId: null,
   selectedBlockId: null,
+  selectedElementPath: null,
   breakpoint: 'desktop',
   saveStatus: 'idle',
   lastSavedAt: null,
@@ -148,6 +206,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       portfolio: cleanDoc,
       activePageId: home?.id || null,
       selectedBlockId: null,
+      selectedElementPath: null,
       saveStatus: 'saved',
       lastSavedAt: cleanDoc.updatedAt || new Date().toISOString(),
       lastServerUpdatedAt: cleanDoc.updatedAt || null,
@@ -158,8 +217,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     });
   },
 
-  setActivePage: (pageId) => set({ activePageId: pageId, selectedBlockId: null }),
-  setSelectedBlock: (blockId) => set({ selectedBlockId: blockId }),
+  setActivePage: (pageId) =>
+    set({ activePageId: pageId, selectedBlockId: null, selectedElementPath: null }),
+  setSelectedBlock: (blockId, elementPath = null) =>
+    set({ selectedBlockId: blockId, selectedElementPath: elementPath }),
+  setSelectedElement: (elementPath) => set({ selectedElementPath: elementPath }),
   setBreakpoint: (breakpoint) => set({ breakpoint }),
   setSaveState: (saveStatus, saveError = null, lastSavedAt, serverUpdatedAt) =>
     set((state) => ({
@@ -259,7 +321,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         return { ...page, blocks: normalizeBlockOrder(blocks) };
       })
     );
-    set({ selectedBlockId: id });
+    set({ selectedBlockId: id, selectedElementPath: null });
   },
 
   updateBlock: (pageId, blockId, patch) => {
@@ -281,7 +343,108 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }))
     );
     if (get().selectedBlockId === blockId) {
-      set({ selectedBlockId: null });
+      set({ selectedBlockId: null, selectedElementPath: null });
+    }
+  },
+
+  reorderBlockChildList: (pageId, blockId, listPath, fromIndex, toIndex) => {
+    if (fromIndex === toIndex) return;
+    get().commitMutation((doc) =>
+      updatePageInPortfolio(doc, pageId, (page) => ({
+        ...page,
+        blocks: page.blocks.map((b) => {
+          if (b.id !== blockId) return b;
+          const nextContent = mutateContentArrayAtPath(
+            (b as any).content || {},
+            listPath,
+            (items) => reorderArrayItems(items, fromIndex, toIndex)
+          );
+          const nextStyles = remapElementStylesOnArrayReorder(
+            b.elementStyles,
+            listPath,
+            fromIndex,
+            toIndex
+          );
+          return {
+            ...b,
+            content: nextContent,
+            ...(nextStyles ? { elementStyles: nextStyles } : { elementStyles: undefined }),
+          } as BlockSchema;
+        }),
+      }))
+    );
+    if (get().selectedBlockId === blockId && get().selectedElementPath) {
+      set({
+        selectedElementPath: remapSelectedElementPathOnArrayReorder(
+          get().selectedElementPath,
+          listPath,
+          fromIndex,
+          toIndex
+        ),
+      });
+    }
+  },
+
+  duplicateBlockChildItem: (pageId, blockId, listPath, index) => {
+    get().commitMutation((doc) =>
+      updatePageInPortfolio(doc, pageId, (page) => ({
+        ...page,
+        blocks: page.blocks.map((b) => {
+          if (b.id !== blockId) return b;
+          const nextContent = mutateContentArrayAtPath(
+            (b as any).content || {},
+            listPath,
+            (items) =>
+              duplicateArrayItem(items, index, (cloned) =>
+                cloned && typeof cloned === 'object' && 'id' in cloned
+                  ? {
+                      ...cloned,
+                      id: `item-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Date.now().toString(36)}`,
+                    }
+                  : cloned
+              )
+          );
+          const nextStyles = remapElementStylesOnArrayDuplicate(b.elementStyles, listPath, index);
+          return {
+            ...b,
+            content: nextContent,
+            ...(nextStyles ? { elementStyles: nextStyles } : { elementStyles: undefined }),
+          } as BlockSchema;
+        }),
+      }))
+    );
+    if (get().selectedBlockId === blockId) {
+      set({ selectedElementPath: `${listPath}.${index + 1}` });
+    }
+  },
+
+  removeBlockChildItem: (pageId, blockId, listPath, index) => {
+    get().commitMutation((doc) =>
+      updatePageInPortfolio(doc, pageId, (page) => ({
+        ...page,
+        blocks: page.blocks.map((b) => {
+          if (b.id !== blockId) return b;
+          const nextContent = mutateContentArrayAtPath(
+            (b as any).content || {},
+            listPath,
+            (items) => removeArrayItem(items, index)
+          );
+          const nextStyles = remapElementStylesOnArrayRemove(b.elementStyles, listPath, index);
+          return {
+            ...b,
+            content: nextContent,
+            ...(nextStyles ? { elementStyles: nextStyles } : { elementStyles: undefined }),
+          } as BlockSchema;
+        }),
+      }))
+    );
+    if (get().selectedBlockId === blockId && get().selectedElementPath) {
+      const currentPath = get().selectedElementPath!;
+      const prefix = `${listPath}.${index}`;
+      if (currentPath === prefix || currentPath.startsWith(`${prefix}.`)) {
+        const parentPath = listPath.includes('.') ? listPath.split('.').slice(0, 2).join('.') : null;
+        set({ selectedElementPath: parentPath });
+      }
     }
   },
 
