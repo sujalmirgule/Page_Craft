@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { ProviderNotConfiguredError } from './entitlements';
+import { ProviderNotConfiguredError } from './entitlements.js';
 
 export interface RazorpayConfig {
   keyId?: string;

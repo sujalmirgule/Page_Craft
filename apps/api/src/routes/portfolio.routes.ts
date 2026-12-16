@@ -1,11 +1,11 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
-import { Portfolio } from '../models/Portfolio';
-import { Workspace } from '../models/Workspace';
-import { authenticate } from '../middleware/authenticate';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
+import { Portfolio } from '../models/Portfolio.js';
+import { Workspace } from '../models/Workspace.js';
+import { authenticate } from '../middleware/authenticate.js';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
 import {
   PortfolioCreateValidator,
   PortfolioUpdateValidator,
@@ -26,15 +26,15 @@ import {
 } from '@pagecraft/theme-engine';
 import { can } from '@pagecraft/permissions';
 import type { PortfolioDocument } from '@pagecraft/types';
-import type { IPortfolioDocument } from '../models/Portfolio';
-import { registerPageAndNavigationRoutes } from './page.routes';
-import { registerBlockRoutes } from './block.routes';
-import { registerVersioningRoutes } from './versioning.routes';
-import { registerPublishingRoutes } from './publishing.routes';
-import { registerExportRoutes } from './export.routes';
-import { PortfolioTrash } from '../models/PortfolioTrash';
-import { PublishedSite } from '../models/PublishedSite';
-import { getPlanEntitlements } from '../services/entitlements';
+import type { IPortfolioDocument } from '../models/Portfolio.js';
+import { registerPageAndNavigationRoutes } from './page.routes.js';
+import { registerBlockRoutes } from './block.routes.js';
+import { registerVersioningRoutes } from './versioning.routes.js';
+import { registerPublishingRoutes } from './publishing.routes.js';
+import { registerExportRoutes } from './export.routes.js';
+import { PortfolioTrash } from '../models/PortfolioTrash.js';
+import { PublishedSite } from '../models/PublishedSite.js';
+import { getPlanEntitlements } from '../services/entitlements.js';
 
 function sendInternalError(res: Response, code: string, err: unknown, fallbackMessage: string): void {
   const isProd = process.env.NODE_ENV === 'production';

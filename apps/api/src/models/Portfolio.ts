@@ -88,6 +88,9 @@ const BlockSubSchema = new Schema(
     visibility: {
       type: Schema.Types.Mixed,
     },
+    elementStyles: {
+      type: Schema.Types.Mixed,
+    },
     content: {
       type: Schema.Types.Mixed,
       required: [true, 'Block content payload is required'],
@@ -104,6 +107,7 @@ const BlockSubSchema = new Schema(
           if (this.styles !== undefined) blockObj.styles = this.styles;
           if (this.responsive !== undefined) blockObj.responsive = this.responsive;
           if (this.visibility !== undefined) blockObj.visibility = this.visibility;
+          if (this.elementStyles !== undefined) blockObj.elementStyles = this.elementStyles;
           const result = BlockSchemaValidator.safeParse(blockObj);
           return result.success;
         },
@@ -169,13 +173,11 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'Portfolio ownerId is required'],
-      index: true,
     },
     workspaceId: {
       type: Schema.Types.ObjectId,
       ref: 'Workspace',
       required: [true, 'Portfolio workspaceId is required'],
-      index: true,
     },
     slug: {
       type: String,
@@ -184,7 +186,6 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
       lowercase: true,
       trim: true,
       match: [/^[a-z0-9-]+$/, 'Slug must only contain lowercase alphanumeric characters and hyphens'],
-      index: true,
     },
     title: {
       type: String,
@@ -205,8 +206,6 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
         type: String,
         lowercase: true,
         trim: true,
-        sparse: true,
-        unique: true,
       },
       verified: {
         type: Boolean,

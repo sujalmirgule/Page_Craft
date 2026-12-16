@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { authenticate } from '../middleware/authenticate';
-import { Portfolio } from '../models/Portfolio';
-import { PortfolioTrash } from '../models/PortfolioTrash';
-import { Workspace } from '../models/Workspace';
+import { authenticate } from '../middleware/authenticate.js';
+import { Portfolio } from '../models/Portfolio.js';
+import { PortfolioTrash } from '../models/PortfolioTrash.js';
+import { Workspace } from '../models/Workspace.js';
 import { validatePortfolioSlug } from '@pagecraft/validation';
 import { can } from '@pagecraft/permissions';
 

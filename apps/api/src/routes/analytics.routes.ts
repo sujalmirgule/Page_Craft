@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
-import { authenticate } from '../middleware/authenticate';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { Analytics } from '../models/Analytics';
+import { authenticate } from '../middleware/authenticate.js';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { Analytics } from '../models/Analytics.js';
 
 export function createAnalyticsRouter(jwtAccessSecret: string): Router {
   const router = Router();

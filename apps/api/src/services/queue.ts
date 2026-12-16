@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
 
 export const QUEUE_NAMES = {
   PDF_ATS: 'pdf-ats-generation',

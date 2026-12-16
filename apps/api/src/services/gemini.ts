@@ -4,4 +4,4 @@ export {
   enhanceProjectOrExperienceBullets,
   generateSeoSuggestion,
   critiquePortfolioDocument,
-} from './ai';
+} from './ai.js';

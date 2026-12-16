@@ -1,6 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import PDFDocument from 'pdfkit';
 import { WorkerEnvSchema, validateEnv } from '@pagecraft/config';
+import { loadMonorepoEnv } from '@pagecraft/config/env-loader';
 import type { BlockSchema, PortfolioDocument } from '@pagecraft/types';
 
 export const registeredQueues: string[] = [
@@ -131,6 +132,7 @@ const isEntrypoint =
     process.argv[1].endsWith('worker\\dist\\index.js'));
 
 if (isEntrypoint) {
+  loadMonorepoEnv();
   const env = validateEnv(WorkerEnvSchema, {
     NODE_ENV: process.env.NODE_ENV || 'development',
     REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',

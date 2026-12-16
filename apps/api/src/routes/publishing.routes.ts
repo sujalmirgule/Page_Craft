@@ -1,11 +1,11 @@
 import { Router, Request, Response } from 'express';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { PublishedSite } from '../models/PublishedSite';
-import { DomainRecord } from '../models/DomainRecord';
-import { Analytics } from '../models/Analytics';
-import { AnalyticsEvent } from '../models/AnalyticsEvent';
-import { recordPortfolioSnapshot } from './versioning.routes';
-import type { IPortfolioDocument } from '../models/Portfolio';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { PublishedSite } from '../models/PublishedSite.js';
+import { DomainRecord } from '../models/DomainRecord.js';
+import { Analytics } from '../models/Analytics.js';
+import { AnalyticsEvent } from '../models/AnalyticsEvent.js';
+import { recordPortfolioSnapshot } from './versioning.routes.js';
+import type { IPortfolioDocument } from '../models/Portfolio.js';
 import type { PortfolioDocument } from '@pagecraft/types';
 
 function deepClonePortfolioSnapshot(portfolio: IPortfolioDocument): PortfolioDocument {

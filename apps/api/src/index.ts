@@ -1,21 +1,38 @@
-import { createApp } from './app';
 import { ApiEnvSchema, validateEnv } from '@pagecraft/config';
-import { connectToDatabase, disconnectDatabase } from './database';
+import { loadMonorepoEnv, describeMongoConnectionUri } from '@pagecraft/config/env-loader';
+import { createApp } from './app.js';
+import { connectToDatabase, disconnectDatabase } from './database/index.js';
 
-// Validate environment variables or use safe defaults in test/dev
+// Load monorepo root .env before reading process.env (never overrides existing env vars)
+const envLoadResult = loadMonorepoEnv();
+const rawConfiguredMongoUri = process.env.MONGODB_URI?.trim();
+const isProd = (process.env.NODE_ENV || 'development') === 'production';
+
+// Validate environment variables (in production, missing MONGODB_URI must fail validation)
 const env = validateEnv(ApiEnvSchema, {
   NODE_ENV: process.env.NODE_ENV || 'development',
-  PORT: process.env.PORT || 4000,
-  MONGODB_URI: process.env.MONGODB_URI || 'mongodb://localhost:27017/pagecraft_dev',
+  PORT: process.env.PORT || process.env.PORT_API || 4000,
+  MONGODB_URI: rawConfiguredMongoUri || (isProd ? '' : 'mongodb://localhost:27017/pagecraft_dev'),
   REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
   JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || 'dev_jwt_access_secret_32_characters_minimum',
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'dev_jwt_refresh_secret_32_characters_minimum',
   COOKIE_SECRET: process.env.COOKIE_SECRET || 'dev_cookie_signing_secret_32_chars_min',
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:5173',
+  FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:3000',
 });
+
+const mongoDiagnostic = describeMongoConnectionUri(rawConfiguredMongoUri);
+console.log(
+  `\x1b[36m[PAGECRAFT API]\x1b[0m Env loaded (${envLoadResult.loadedFiles.length} file(s)) | MongoDB URI: ${
+    mongoDiagnostic.configured
+      ? `configured (${mongoDiagnostic.kind === 'atlas' ? 'Atlas cluster' : mongoDiagnostic.kind})`
+      : 'not configured (using localhost dev fallback)'
+  }`
+);
 
 const app = createApp({
   allowedOrigins: env.ALLOWED_ORIGINS,
+  frontendUrl: env.FRONTEND_URL,
   jwtAccessSecret: env.JWT_ACCESS_SECRET,
   jwtRefreshSecret: env.JWT_REFRESH_SECRET,
   cookieSecret: env.COOKIE_SECRET,
@@ -46,9 +63,9 @@ async function handleShutdown(signal: string) {
 process.on('SIGTERM', () => handleShutdown('SIGTERM'));
 process.on('SIGINT', () => handleShutdown('SIGINT'));
 
-export * from './database';
-export * from './models';
-export * from './auth';
-export * from './middleware';
-export * from './routes';
+export * from './database/index.js';
+export * from './models/index.js';
+export * from './auth/index.js';
+export * from './middleware/index.js';
+export * from './routes/index.js';
 export { createApp };

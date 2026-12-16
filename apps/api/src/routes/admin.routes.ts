@@ -1,19 +1,19 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { requireSuperAdmin } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
-import { User } from '../models/User';
-import { Workspace } from '../models/Workspace';
-import { Portfolio } from '../models/Portfolio';
-import { PublishedSite } from '../models/PublishedSite';
-import { ShowcaseEntry } from '../models/ShowcaseEntry';
-import { ShowcaseComment } from '../models/ShowcaseInteraction';
-import { ReusableDesign } from '../models/ReusableDesign';
-import { PaymentTransaction } from '../models/PaymentTransaction';
-import { AuditLog } from '../models/AuditLog';
-import { createUserNotification } from '../services/notifications';
+import { authenticate } from '../middleware/authenticate.js';
+import { requireSuperAdmin } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
+import { User } from '../models/User.js';
+import { Workspace } from '../models/Workspace.js';
+import { Portfolio } from '../models/Portfolio.js';
+import { PublishedSite } from '../models/PublishedSite.js';
+import { ShowcaseEntry } from '../models/ShowcaseEntry.js';
+import { ShowcaseComment } from '../models/ShowcaseInteraction.js';
+import { ReusableDesign } from '../models/ReusableDesign.js';
+import { PaymentTransaction } from '../models/PaymentTransaction.js';
+import { AuditLog } from '../models/AuditLog.js';
+import { createUserNotification } from '../services/notifications.js';
 
 const ModerateItemSchema = z.object({
   status: z.enum(['approved', 'pending', 'flagged', 'removed']),

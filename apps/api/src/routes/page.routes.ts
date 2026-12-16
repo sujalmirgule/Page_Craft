@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'node:crypto';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
 import {
   PageCreateValidator,
   PageUpdateValidator,

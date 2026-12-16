@@ -2,18 +2,18 @@ import crypto from 'node:crypto';
 import express, { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
-import { aiRateLimiter } from '../auth/rate-limiter';
-import { User } from '../models/User';
-import { Workspace } from '../models/Workspace';
-import { Portfolio, IPortfolioDocument } from '../models/Portfolio';
-import { PublishedSite } from '../models/PublishedSite';
+import { authenticate } from '../middleware/authenticate.js';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
+import { aiRateLimiter } from '../auth/rate-limiter.js';
+import { User } from '../models/User.js';
+import { Workspace } from '../models/Workspace.js';
+import { Portfolio, IPortfolioDocument } from '../models/Portfolio.js';
+import { PublishedSite } from '../models/PublishedSite.js';
 import {
   AiConversationSession,
   IAssistantActionProposal,
-} from '../models/AiConversationSession';
+} from '../models/AiConversationSession.js';
 import { createDefaultBlock, OFFICIAL_BLOCK_TYPES } from '@pagecraft/schema';
 import { can } from '@pagecraft/permissions';
 import { normalizeBlockOrder } from '@pagecraft/document-engine';
@@ -27,8 +27,8 @@ import {
   runPagecraftAssistantTurn,
   transcribeSpeechWithGroq,
   AiUpstreamError,
-} from '../services/ai';
-import { getPlanEntitlements, ProviderNotConfiguredError } from '../services/entitlements';
+} from '../services/ai.js';
+import { getPlanEntitlements, ProviderNotConfiguredError } from '../services/entitlements.js';
 import type { BlockType, OfficialBlockType } from '@pagecraft/types';
 
 const BioAiSchema = z.object({

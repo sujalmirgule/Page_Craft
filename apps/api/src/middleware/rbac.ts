@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
-import { Workspace, IWorkspaceDocument } from '../models/Workspace';
-import { Portfolio, IPortfolioDocument } from '../models/Portfolio';
+import { Workspace, IWorkspaceDocument } from '../models/Workspace.js';
+import { Portfolio, IPortfolioDocument } from '../models/Portfolio.js';
 import { can, Action } from '@pagecraft/permissions';
 import type { ApiResponse, WorkspaceRole } from '@pagecraft/types';
 

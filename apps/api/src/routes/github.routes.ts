@@ -1,12 +1,12 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
-import { User } from '../models/User';
+import { authenticate } from '../middleware/authenticate.js';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
+import { User } from '../models/User.js';
 import { createDefaultBlock } from '@pagecraft/schema';
-import { fetchGitHubRepositories, mapGitHubReposToProjectItems } from '../services/github';
+import { fetchGitHubRepositories, mapGitHubReposToProjectItems } from '../services/github.js';
 import type { ProjectsBlock } from '@pagecraft/types';
 
 const ImportProjectsSchema = z.object({

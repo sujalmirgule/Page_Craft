@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '../auth/jwt';
-import { User, IUserDocument } from '../models/User';
+import { verifyAccessToken } from '../auth/jwt.js';
+import { User, IUserDocument } from '../models/User.js';
 import type { ApiResponse, UserRole, PlanTier } from '@pagecraft/types';
 
 export interface AuthenticatedUser {

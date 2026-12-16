@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Notification, NotificationType } from '../models/Notification';
+import { Notification, NotificationType } from '../models/Notification.js';
 
 export async function createUserNotification(params: {
   userId: string | mongoose.Types.ObjectId;

@@ -1,12 +1,12 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
-import { PortfolioSnapshot, MAX_VISIBLE_SNAPSHOTS } from '../models/PortfolioSnapshot';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
+import { PortfolioSnapshot, MAX_VISIBLE_SNAPSHOTS } from '../models/PortfolioSnapshot.js';
 import { generateSnapshotFingerprint } from '@pagecraft/document-engine';
 import { PageSchemaValidator, ThemePatchValidator } from '@pagecraft/validation';
-import type { IPortfolioDocument } from '../models/Portfolio';
+import type { IPortfolioDocument } from '../models/Portfolio.js';
 import type { PortfolioDocument } from '@pagecraft/types';
 
 function getParam(req: Request, key: string): string {

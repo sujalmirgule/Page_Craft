@@ -1,3 +1,3 @@
-export * from './authenticate';
-export * from './rbac';
-export * from './validate';
+export * from './authenticate.js';
+export * from './rbac.js';
+export * from './validate.js';

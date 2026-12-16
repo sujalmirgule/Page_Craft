@@ -29,7 +29,6 @@ const WorkspaceMemberSchema = new Schema<IWorkspaceMember>(
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'Member userId is required'],
-      index: true,
     },
     role: {
       type: String,
@@ -61,13 +60,11 @@ const WorkspaceSchema = new Schema<IWorkspaceDocument, IWorkspaceModel>(
       lowercase: true,
       trim: true,
       match: [/^[a-z0-9-]+$/, 'Slug must only contain lowercase alphanumeric characters and hyphens'],
-      index: true,
     },
     ownerId: {
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'Workspace ownerId is required'],
-      index: true,
     },
     members: {
       type: [WorkspaceMemberSchema],

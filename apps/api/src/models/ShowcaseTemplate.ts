@@ -40,7 +40,6 @@ const ShowcaseTemplateSchema = new Schema<IShowcaseTemplateDocument, IShowcaseTe
       lowercase: true,
       trim: true,
       match: [/^[a-z0-9-]+$/, 'Slug must only contain lowercase alphanumeric characters and hyphens'],
-      index: true,
     },
     description: {
       type: String,
@@ -68,12 +67,10 @@ const ShowcaseTemplateSchema = new Schema<IShowcaseTemplateDocument, IShowcaseTe
       type: String,
       enum: ['software-engineer', 'designer', 'product-manager', 'student', 'other'],
       required: [true, 'Template category is required'],
-      index: true,
     },
     tags: {
       type: [String],
       default: [],
-      index: true,
     },
     portfolioSnapshot: {
       type: Schema.Types.Mixed,
@@ -82,7 +79,6 @@ const ShowcaseTemplateSchema = new Schema<IShowcaseTemplateDocument, IShowcaseTe
     isFeatured: {
       type: Boolean,
       default: false,
-      index: true,
     },
     cloneCount: {
       type: Number,

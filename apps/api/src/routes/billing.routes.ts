@@ -1,23 +1,23 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { validateBody } from '../middleware/validate';
-import { User } from '../models/User';
-import { Portfolio } from '../models/Portfolio';
-import { PaymentTransaction } from '../models/PaymentTransaction';
-import { DesignPurchase } from '../models/DesignPurchase';
-import { createUserNotification } from '../services/notifications';
+import { authenticate } from '../middleware/authenticate.js';
+import { validateBody } from '../middleware/validate.js';
+import { User } from '../models/User.js';
+import { Portfolio } from '../models/Portfolio.js';
+import { PaymentTransaction } from '../models/PaymentTransaction.js';
+import { DesignPurchase } from '../models/DesignPurchase.js';
+import { createUserNotification } from '../services/notifications.js';
 import {
   PLAN_ENTITLEMENTS,
   getPlanEntitlements,
   ProviderNotConfiguredError,
-} from '../services/entitlements';
+} from '../services/entitlements.js';
 import {
   createRazorpayOrder,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
-} from '../services/razorpay';
+} from '../services/razorpay.js';
 
 const CheckoutSchema = z.object({
   plan: z.enum(['pro', 'business']),
