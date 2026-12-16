@@ -264,7 +264,7 @@ export const DesignsPage: React.FC = () => {
 
         {/* Top Marketplace / Mine Tabs + Search + Access Tier */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#E7E0D0] pb-3">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setTab('marketplace')}
@@ -274,7 +274,14 @@ export const DesignsPage: React.FC = () => {
                   : 'text-[#4D4F40] hover:bg-[#F5EFE0]'
               }`}
             >
-              All Templates & Designs
+              Portfolio Templates & Designs
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/resumes/templates')}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-[#4D4F40] hover:bg-[#F5EFE0] border border-[#E7E0D0]"
+            >
+              Resume Templates (12)
             </button>
             {user && (
               <button

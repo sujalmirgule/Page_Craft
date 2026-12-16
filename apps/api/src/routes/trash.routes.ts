@@ -96,6 +96,8 @@ export function createTrashRouter(jwtAccessSecret: string): Router {
         workspaceId: trashEntry.workspaceId,
         slug: restoreSlug,
         title: snap.title || trashEntry.title,
+        editorMode: snap.editorMode ?? 'blocks',
+        localComponents: snap.localComponents ?? [],
         isPublished: false,
         settings: snap.settings,
         seo: snap.seo,

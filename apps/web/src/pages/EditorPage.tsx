@@ -1033,16 +1033,19 @@ export const EditorPage: React.FC = () => {
           >
             Grid
           </button>
-          <select
-            aria-label="Canvas Zoom"
-            value={canvasZoom}
-            onChange={(e) => setCanvasZoom(Number(e.target.value))}
-            className="hidden md:block rounded-lg border border-[#E7E0D0] bg-[#FFF8E8] px-2 py-1 text-[11px] font-semibold"
-          >
-            <option value={75}>75%</option>
-            <option value={100}>100%</option>
-            <option value={125}>125%</option>
-          </select>
+          <div className="relative hidden md:inline-flex items-center shrink-0">
+            <select
+              aria-label="Canvas Zoom"
+              value={canvasZoom}
+              onChange={(e) => setCanvasZoom(Number(e.target.value))}
+              className="appearance-none h-8 rounded-lg border border-[#E7E0D0] bg-[#FFF8E8] pl-2.5 pr-6 text-[11px] font-semibold text-[#191A16] whitespace-nowrap cursor-pointer"
+            >
+              <option value={75}>75%</option>
+              <option value={100}>100%</option>
+              <option value={125}>125%</option>
+            </select>
+            <span className="pointer-events-none absolute right-2 text-[9px] text-[#615F52]">▾</span>
+          </div>
           <button type="button" onClick={undo} disabled={past.length === 0} title="Undo (Ctrl+Z)" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] disabled:opacity-40 text-[#191A16]">
             <Undo2 className="w-3.5 h-3.5" />
           </button>
@@ -1092,6 +1095,14 @@ export const EditorPage: React.FC = () => {
           <button type="button" onClick={handleDownloadAtsPdf} title="Download Server ATS PDF (Pro/Business)" className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#777B52]/35 bg-[#FFF8E8] hover:bg-[#F5EFE0] text-[11px] font-semibold text-[#565A38]">
             <span>ATS</span>
           </button>
+          <Link
+            to={`/preview/${portfolioId || portfolio.id}`}
+            title="Preview Portfolio Draft"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[11px] font-medium text-[#191A16]"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Preview</span>
+          </Link>
 
           <button
             type="button"
@@ -1455,7 +1466,7 @@ export const EditorPage: React.FC = () => {
 
         {/* Center Interactive DnD Canvas */}
         <section
-          className="flex-1 overflow-y-auto bg-[#EAE2CE] p-4 sm:p-8 flex justify-center"
+          className="flex-1 min-w-0 overflow-y-auto bg-[#EAE2CE] p-4 sm:p-6 flex justify-center"
           onClick={() => setSelectedBlock(null)}
         >
           <div

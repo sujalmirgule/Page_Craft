@@ -284,23 +284,29 @@ export const ResumeEditorPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FFF8E8] text-[#191A16] flex flex-col">
       {/* Studio Topbar */}
-      <header className="sticky top-0 z-30 h-16 border-b border-[#E7E0D0] bg-[#FFFDF7] px-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <Link to="/resumes" className="p-2 rounded-full border border-[#E7E0D0] hover:bg-[#F5EFE0]">
+      <header className="sticky top-0 z-30 min-h-16 py-2 border-b border-[#E7E0D0] bg-[#FFFDF7] px-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link to="/resumes" className="p-2 rounded-full border border-[#E7E0D0] hover:bg-[#F5EFE0] shrink-0">
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <input
             value={resume.title}
             onChange={(e) => mutateResume((p) => ({ ...p, title: e.target.value }))}
-            className="font-semibold text-sm bg-transparent border-b border-transparent focus:border-[#777B52] focus:outline-none truncate max-w-[180px] sm:max-w-xs"
+            className="font-semibold text-sm bg-transparent border-b border-transparent focus:border-[#777B52] focus:outline-none truncate max-w-[160px] sm:max-w-xs"
             aria-label="Resume title"
           />
-          <span className="hidden md:inline-block text-[11px] text-[#6B6D5E] px-2.5 py-0.5 rounded-full bg-[#FFF8E8] border border-[#E7E0D0]">
+          <span className="hidden md:inline-block text-[11px] text-[#6B6D5E] px-2.5 py-0.5 rounded-full bg-[#FFF8E8] border border-[#E7E0D0] shrink-0">
             {saveState === 'saving' ? 'Saving...' : saveState === 'dirty' ? 'Unsaved changes' : 'Saved'}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <Link
+            to={`/resumes/${resume.id}/preview`}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[#E7E0D0] bg-white text-xs font-semibold hover:border-[#777B52]"
+          >
+            <Eye className="w-3.5 h-3.5 text-[#777B52]" /> Preview
+          </Link>
           <button type="button" onClick={handleUndo} disabled={undoStack.length === 0} className="p-2 rounded-full border border-[#E7E0D0] disabled:opacity-40" title="Undo">
             <Undo2 className="w-3.5 h-3.5" />
           </button>

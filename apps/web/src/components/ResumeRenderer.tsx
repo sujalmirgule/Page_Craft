@@ -27,7 +27,7 @@ export const ResumeRenderer: React.FC<ResumeRendererProps> = ({
   templateId,
   style: styleOverride,
   sectionOrder,
-  content,
+  content: rawContent,
   compactThumbnail = false,
   paginated = false,
 }) => {
@@ -54,6 +54,20 @@ export const ResumeRenderer: React.FC<ResumeRendererProps> = ({
         ? 'leading-relaxed'
         : 'leading-normal';
 
+  const content: ResumeContentData = rawContent || {
+    personalInfo: { fullName: '', headline: '', socialLinks: [] },
+    summary: '',
+    experience: [],
+    education: [],
+    skills: [],
+    projects: [],
+    certifications: [],
+    achievements: [],
+    languages: [],
+    publications: [],
+    volunteerExperience: [],
+    customSections: [],
+  };
   const p = content.personalInfo || { fullName: '', headline: '', socialLinks: [] };
   const contactItems = [
     p.email,

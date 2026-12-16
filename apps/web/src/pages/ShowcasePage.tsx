@@ -293,18 +293,23 @@ export const ShowcasePage: React.FC = () => {
         {entries.length === 0 ? (
           <div className="rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-12 text-center space-y-3">
             <p className="text-sm font-semibold text-[#191A16]">
-              No published portfolios match this filter yet.
+              {entryTypeFilter === 'resume'
+                ? 'No opted-in public resumes match this filter yet.'
+                : 'No published portfolios match this filter yet.'}
             </p>
             <p className="text-xs text-[#4D4F40] max-w-md mx-auto">
-              Publish any portfolio from your workspace and submit it here to showcase live community work.
+              {entryTypeFilter === 'resume'
+                ? 'Private resumes stay completely hidden unless you explicitly submit a redacted snapshot with consent.'
+                : 'Publish any portfolio from your workspace and submit it here to showcase live community work.'}
             </p>
             {user && (
               <button
                 type="button"
-                onClick={() => setSubmitOpen(true)}
+                onClick={() => (entryTypeFilter === 'resume' ? setResumeSubmitOpen(true) : setSubmitOpen(true))}
                 className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold"
               >
-                <Plus className="w-3.5 h-3.5" /> Submit Published Site
+                <Plus className="w-3.5 h-3.5" />{' '}
+                {entryTypeFilter === 'resume' ? 'Submit Redacted Resume' : 'Submit Published Site'}
               </button>
             )}
           </div>

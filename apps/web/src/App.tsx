@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from './components/ToastProvider';
 import { useAuthStore } from './stores/authStore';
@@ -12,6 +12,8 @@ import {
   ResetPasswordPage,
 } from './pages/AuthPages';
 import { DashboardPage } from './pages/DashboardPage';
+import { PortfoliosPage } from './pages/PortfoliosPage';
+import { PortfolioPreviewPage } from './pages/PortfolioPreviewPage';
 import { EditorPage } from './pages/EditorPage';
 import { PublicPortfolioPage } from './pages/PublicPortfolioPage';
 import { ShowcasePage } from './pages/ShowcasePage';
@@ -19,11 +21,16 @@ import { DesignsPage } from './pages/DesignsPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { BillingPage } from './pages/BillingPage';
 import { DomainsPage } from './pages/DomainsPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { TeamPage } from './pages/TeamPage';
+import { TrashPage } from './pages/TrashPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { AdminPage } from './pages/AdminPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ResumeTemplatesPage } from './pages/ResumeTemplatesPage';
 import { ResumeEditorPage } from './pages/ResumeEditorPage';
+import { ResumePreviewPage } from './pages/ResumePreviewPage';
 import { PortfolioCreatePage } from './pages/PortfolioCreatePage';
 import { MyComponentsPage } from './pages/MyComponentsPage';
 import { PublicResumePage } from './pages/PublicResumePage';
@@ -62,6 +69,35 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; requireAdmin?: boole
   return <>{children}</>;
 };
 
+const NotFoundPage: React.FC = () => {
+  const { user } = useAuthStore();
+  return (
+    <div className="min-h-screen bg-[#FFF8E8] text-[#191A16] flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <span className="px-3 py-1 rounded-full bg-[#F4D76B]/55 text-xs font-bold uppercase tracking-wider">
+        404 — Page Not Found
+      </span>
+      <h1 className="font-editorial text-4xl text-[#191A16]">This Pagecraft route does not exist</h1>
+      <p className="text-xs text-[#4D4F40] max-w-md">
+        The URL you opened may have moved, expired, or been mistyped. Return to your workspace or explore live Showcase sites.
+      </p>
+      <div className="flex flex-wrap gap-2.5 justify-center pt-2">
+        <Link
+          to={user ? '/dashboard' : '/'}
+          className="px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold"
+        >
+          {user ? 'Go to Dashboard' : 'Back to Home'}
+        </Link>
+        <Link
+          to="/showcase"
+          className="px-5 py-2.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-[#191A16] text-xs font-semibold"
+        >
+          Browse Showcase
+        </Link>
+      </div>
+    </div>
+  );
+};
+
 export const App: React.FC = () => {
   const bootstrapSession = useAuthStore((s) => s.bootstrapSession);
 
@@ -82,6 +118,7 @@ export const App: React.FC = () => {
             <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
             <Route path="/showcase" element={<ShowcasePage />} />
             <Route path="/designs" element={<DesignsPage />} />
+            <Route path="/templates" element={<Navigate to="/designs" replace />} />
             <Route path="/resumes/templates" element={<ResumeTemplatesPage />} />
             <Route path="/r/:shareSlug" element={<PublicResumePage />} />
             <Route path="/p/:slug" element={<PublicPortfolioPage />} />
@@ -104,6 +141,30 @@ export const App: React.FC = () => {
               }
             />
             <Route
+              path="/portfolios"
+              element={
+                <ProtectedRoute>
+                  <PortfoliosPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/portfolios/create"
+              element={
+                <ProtectedRoute>
+                  <PortfolioCreatePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/preview/:portfolioId"
+              element={
+                <ProtectedRoute>
+                  <PortfolioPreviewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/resumes"
               element={
                 <ProtectedRoute>
@@ -120,10 +181,10 @@ export const App: React.FC = () => {
               }
             />
             <Route
-              path="/portfolios/create"
+              path="/resumes/:resumeId/preview"
               element={
                 <ProtectedRoute>
-                  <PortfolioCreatePage />
+                  <ResumePreviewPage />
                 </ProtectedRoute>
               }
             />
@@ -135,7 +196,6 @@ export const App: React.FC = () => {
                 </ProtectedRoute>
               }
             />
-
             <Route
               path="/dashboard"
               element={
@@ -161,10 +221,42 @@ export const App: React.FC = () => {
               }
             />
             <Route
+              path="/team"
+              element={
+                <ProtectedRoute>
+                  <TeamPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/trash"
+              element={
+                <ProtectedRoute>
+                  <TrashPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <NotificationsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/billing"
               element={
                 <ProtectedRoute>
                   <BillingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
                 </ProtectedRoute>
               }
             />
@@ -184,7 +276,7 @@ export const App: React.FC = () => {
                 </ProtectedRoute>
               }
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
       </ToastProvider>

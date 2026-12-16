@@ -206,7 +206,7 @@ export const OnboardingPage: React.FC = () => {
 
   return (
     <AppShell>
-      <div className="max-w-3xl w-full mx-auto px-4 py-10 space-y-6">
+      <div className="max-w-3xl w-full mx-auto px-4 py-10 pb-28 space-y-6">
         {/* Progress Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

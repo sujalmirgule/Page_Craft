@@ -748,6 +748,8 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
           workspaceId: new mongoose.Types.ObjectId(targetWorkspaceId),
           slug: clonedDoc.slug,
           title: clonedDoc.title,
+          editorMode: clonedDoc.editorMode ?? 'blocks',
+          localComponents: clonedDoc.localComponents ?? [],
           isPublished: false,
           settings: clonedDoc.settings,
           seo: clonedDoc.seo,

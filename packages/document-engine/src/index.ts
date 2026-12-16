@@ -22,7 +22,7 @@ function deepCloneJson<T>(value: T): T {
   return copy as T;
 }
 
-function defaultGenerateId(prefix: 'portfolio' | 'page' | 'block'): string {
+function defaultGenerateId(prefix: 'portfolio' | 'page' | 'block' | 'ff'): string {
   const randomUuid = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID?.();
   if (randomUuid) {
     return `${prefix}-${randomUuid}`;
@@ -37,7 +37,7 @@ export interface ClonePortfolioOptions {
   title?: string;
   ownerId?: string;
   workspaceId?: string;
-  generateId?: (prefix: 'portfolio' | 'page' | 'block') => string;
+  generateId?: (prefix: 'portfolio' | 'page' | 'block' | 'ff') => string;
   now?: string;
 }
 
@@ -72,6 +72,22 @@ export function clonePortfolioDocument(
       })
     );
 
+    const freeformIdMap = new Map<string, string>();
+    const rawFreeform = Array.isArray((sourcePage as any).freeformElements)
+      ? (sourcePage as any).freeformElements
+      : [];
+    rawFreeform.forEach((el: any) => {
+      if (el?.id) freeformIdMap.set(el.id, genId('ff'));
+    });
+    const clonedFreeform = rawFreeform.map((el: any) => {
+      const clonedEl = deepCloneJson(el);
+      return {
+        ...clonedEl,
+        id: freeformIdMap.get(el.id) ?? genId('ff'),
+        parentId: el.parentId && freeformIdMap.has(el.parentId) ? freeformIdMap.get(el.parentId) : null,
+      };
+    });
+
     return {
       id: nextPageId,
       slug: sourcePage.slug,
@@ -79,6 +95,8 @@ export function clonePortfolioDocument(
       isHomePage: Boolean(sourcePage.isHomePage),
       isVisible: sourcePage.isVisible ?? true,
       ...(sourcePage.seoDescription !== undefined ? { seoDescription: sourcePage.seoDescription } : {}),
+      ...((sourcePage as any).editorMode ? { editorMode: (sourcePage as any).editorMode } : {}),
+      ...(clonedFreeform.length > 0 ? { freeformElements: clonedFreeform } : {}),
       blocks: clonedBlocks,
     };
   });
@@ -100,6 +118,10 @@ export function clonePortfolioDocument(
     workspaceId: options.workspaceId ?? source.workspaceId,
     slug: normalizedSlug,
     title: nextTitle,
+    ...(source.editorMode !== undefined ? { editorMode: source.editorMode } : {}),
+    ...(Array.isArray(source.localComponents) && source.localComponents.length > 0
+      ? { localComponents: deepCloneJson(source.localComponents) }
+      : {}),
     isPublished: false,
     settings: deepCloneJson(source.settings ?? { allowSearchIndexing: true }),
     seo: deepCloneJson(source.seo ?? { metaTitle: '', metaDescription: '' }),
