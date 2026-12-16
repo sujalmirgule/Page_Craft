@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import { apiRequest, getApiBaseUrl } from '../lib/api';
+import { apiRequest } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 import { useToast } from '../components/ToastProvider';
 import { PagecraftMark } from '../components/landing/Navbar';
+import {
+  OAuthProviderButtons,
+  mapOAuthErrorMessage,
+} from '../components/OAuthProviderButtons';
 
 const AuthShell: React.FC<{
   title: string;
@@ -37,12 +41,25 @@ const inputClass =
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { setSession } = useAuthStore();
   const { notify } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(() =>
+    mapOAuthErrorMessage(searchParams.get('oauthError'))
+  );
+
+  useEffect(() => {
+    const oauthErr = searchParams.get('oauthError');
+    if (oauthErr) {
+      setErrorMsg(mapOAuthErrorMessage(oauthErr));
+      const next = new URLSearchParams(searchParams);
+      next.delete('oauthError');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,8 +81,6 @@ export const LoginPage: React.FC = () => {
       setSubmitting(false);
     }
   };
-
-  const apiBase = getApiBaseUrl();
 
   return (
     <AuthShell
@@ -124,29 +139,7 @@ export const LoginPage: React.FC = () => {
         </button>
       </form>
 
-      <div className="relative py-1">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#E7E0D0]" />
-        </div>
-        <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-          <span className="bg-[#FFFDF7] px-2.5 text-[#777B52] font-semibold">Or continue with OAuth</span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <a
-          href={`${apiBase}/auth/google`}
-          className="rounded-full border border-[#E7E0D0] bg-[#FFF8E8] hover:border-[#777B52] py-2 text-xs font-semibold text-[#191A16] text-center transition-colors"
-        >
-          Google
-        </a>
-        <a
-          href={`${apiBase}/auth/github`}
-          className="rounded-full border border-[#E7E0D0] bg-[#FFF8E8] hover:border-[#777B52] py-2 text-xs font-semibold text-[#191A16] text-center transition-colors"
-        >
-          GitHub
-        </a>
-      </div>
+      <OAuthProviderButtons disabled={submitting} />
 
       <p className="text-center text-xs text-[#4D4F40]">
         Need an account?{' '}
@@ -261,6 +254,8 @@ export const RegisterPage: React.FC = () => {
         </button>
       </form>
 
+      <OAuthProviderButtons disabled={submitting} />
+
       <p className="text-center text-xs text-[#4D4F40]">
         Already have an account?{' '}
         <Link to="/login" className="text-[#777B52] hover:underline font-semibold">
@@ -274,19 +269,37 @@ export const RegisterPage: React.FC = () => {
 export const OAuthCallbackPage: React.FC = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { notify } = useToast();
 
   useEffect(() => {
-    const token = params.get('accessToken');
-    if (token) {
-      useAuthStore.getState().setSession({ user: null as any, accessToken: token });
-      useAuthStore
-        .getState()
-        .bootstrapSession()
-        .then(() => navigate('/dashboard'));
-    } else {
-      navigate('/login');
-    }
-  }, [navigate, params]);
+    let active = true;
+    const provider = params.get('provider');
+    const providerLabel =
+      provider === 'google' ? 'Google' : provider === 'github' ? 'GitHub' : 'OAuth';
+
+    const completeHttpOnlySession = async () => {
+      try {
+        // Deduplicated bootstrap uses HttpOnly refresh_token cookie via tryRefreshAccessToken mutex (zero tokens in URL)
+        await useAuthStore.getState().bootstrapSession();
+        if (!active) return;
+        if (useAuthStore.getState().user) {
+          notify('success', `Signed in with ${providerLabel}`, 'Your workspace is ready.');
+          navigate('/dashboard', { replace: true });
+        } else {
+          navigate('/login?oauthError=OAUTH_SESSION_FAILED', { replace: true });
+        }
+      } catch {
+        if (active) {
+          navigate('/login?oauthError=OAUTH_SESSION_FAILED', { replace: true });
+        }
+      }
+    };
+
+    void completeHttpOnlySession();
+    return () => {
+      active = false;
+    };
+  }, [navigate, notify, params]);
 
   return (
     <div className="min-h-screen bg-[#FFF8E8] flex items-center justify-center text-[#4D4F40] text-sm font-medium">

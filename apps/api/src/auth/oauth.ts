@@ -1,5 +1,5 @@
-import crypto from 'crypto';
-import type { IUserDocument } from '../models/User';
+import crypto from 'node:crypto';
+import type { IUserDocument } from '../models/User.js';
 
 export interface OAuthUserProfile {
   providerId: string;
@@ -9,11 +9,58 @@ export interface OAuthUserProfile {
   emailVerified?: boolean;
 }
 
+const pendingOAuthStates = new Map<string, number>();
+
+/**
+ * Checks whether an OAuth credential is actually populated (not missing or a template placeholder).
+ */
+export function isConfiguredOAuthCredential(value?: string): value is string {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (/^your_/i.test(trimmed) || /_here$/i.test(trimmed) || /^<.*>$/.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * Generate cryptographically secure random state parameter for CSRF mitigation
  */
 export function generateOAuthState(): string {
   return crypto.randomBytes(32).toString('hex');
+}
+
+/**
+ * Records an issued OAuth CSRF state with a short server-side expiration for single-use enforcement.
+ */
+export function registerOAuthPendingState(state: string, ttlMs = 10 * 60 * 1000): void {
+  const now = Date.now();
+  if (pendingOAuthStates.size > 500) {
+    for (const [key, exp] of pendingOAuthStates.entries()) {
+      if (exp <= now) pendingOAuthStates.delete(key);
+    }
+  }
+  pendingOAuthStates.set(state, now + ttlMs);
+}
+
+/**
+ * Consumes a server-registered pending OAuth state atomically (prevents concurrent/replayed callbacks).
+ */
+export function consumeOAuthPendingState(state: string): boolean {
+  const expiresAt = pendingOAuthStates.get(state);
+  if (!expiresAt) return false;
+  pendingOAuthStates.delete(state);
+  return expiresAt > Date.now();
+}
+
+/**
+ * Generates an RFC 7636 PKCE verifier and SHA-256 S256 code challenge.
+ */
+export function generatePkcePair(): { codeVerifier: string; codeChallenge: string } {
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  return { codeVerifier, codeChallenge };
 }
 
 /**
@@ -26,6 +73,27 @@ export function verifyOAuthState(receivedState: string, expectedState: string): 
 }
 
 /**
+ * Resolves and validates OAuth callback URLs without trusting arbitrary Host headers in production.
+ */
+export function resolveOAuthCallbackUrl(params: {
+  configuredUrl?: string;
+  envUrl?: string;
+  fallbackPath: '/api/v1/auth/google/callback' | '/api/v1/auth/github/callback';
+  protocol: string;
+  host?: string;
+}): string {
+  const candidate = (params.configuredUrl || params.envUrl || '').trim();
+  if (candidate) {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  }
+  const safeHost = params.host || 'localhost:4000';
+  return `${params.protocol === 'https' ? 'https' : 'http'}://${safeHost}${params.fallbackPath}`;
+}
+
+/**
  * Construct Google OAuth 2.0 Authorization URL
  */
 export function buildGoogleAuthUrl(params: {
@@ -33,6 +101,7 @@ export function buildGoogleAuthUrl(params: {
   redirectUri: string;
   state: string;
   scope?: string;
+  codeChallenge?: string;
 }): string {
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.searchParams.set('client_id', params.clientId);
@@ -41,7 +110,11 @@ export function buildGoogleAuthUrl(params: {
   url.searchParams.set('scope', params.scope || 'openid email profile');
   url.searchParams.set('state', params.state);
   url.searchParams.set('access_type', 'offline');
-  url.searchParams.set('prompt', 'consent');
+  url.searchParams.set('prompt', 'select_account');
+  if (params.codeChallenge) {
+    url.searchParams.set('code_challenge', params.codeChallenge);
+    url.searchParams.set('code_challenge_method', 'S256');
+  }
   return url.toString();
 }
 
@@ -53,12 +126,17 @@ export function buildGitHubAuthUrl(params: {
   redirectUri: string;
   state: string;
   scope?: string;
+  codeChallenge?: string;
 }): string {
   const url = new URL('https://github.com/login/oauth/authorize');
   url.searchParams.set('client_id', params.clientId);
   url.searchParams.set('redirect_uri', params.redirectUri);
   url.searchParams.set('state', params.state);
   url.searchParams.set('scope', params.scope || 'user:email read:user');
+  if (params.codeChallenge) {
+    url.searchParams.set('code_challenge', params.codeChallenge);
+    url.searchParams.set('code_challenge_method', 'S256');
+  }
   return url.toString();
 }
 

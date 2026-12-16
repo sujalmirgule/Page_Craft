@@ -16,6 +16,7 @@ interface AuthState {
 }
 
 const WS_STORAGE_KEY = 'pagecraft_active_workspace_id';
+let activeBootstrapPromise: Promise<void> | null = null;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -51,27 +52,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   bootstrapSession: async () => {
-    set({ isLoading: true });
-    try {
-      const data = await apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me');
-      const savedId = get().activeWorkspaceId;
-      const list = data.workspaces || [];
-      const matched = list.find((w: any) => (w._id || w.id) === savedId) || list[0];
-      const wsId = matched ? ((matched as any)._id || matched.id) : null;
-      if (wsId && typeof window !== 'undefined') {
-        window.localStorage.setItem(WS_STORAGE_KEY, wsId);
+    if (activeBootstrapPromise) return activeBootstrapPromise;
+    activeBootstrapPromise = (async () => {
+      set({ isLoading: true });
+      try {
+        const data = await apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me');
+        const savedId = get().activeWorkspaceId;
+        const list = data.workspaces || [];
+        const matched = list.find((w: any) => (w._id || w.id) === savedId) || list[0];
+        const wsId = matched ? ((matched as any)._id || matched.id) : null;
+        if (wsId && typeof window !== 'undefined') {
+          window.localStorage.setItem(WS_STORAGE_KEY, wsId);
+        }
+        set({
+          user: data.user,
+          workspaces: list,
+          activeWorkspaceId: wsId,
+          isInitialized: true,
+          isLoading: false,
+        });
+      } catch {
+        setAccessToken(null);
+        set({ user: null, workspaces: [], isInitialized: true, isLoading: false });
+      } finally {
+        activeBootstrapPromise = null;
       }
-      set({
-        user: data.user,
-        workspaces: list,
-        activeWorkspaceId: wsId,
-        isInitialized: true,
-        isLoading: false,
-      });
-    } catch {
-      setAccessToken(null);
-      set({ user: null, workspaces: [], isInitialized: true, isLoading: false });
-    }
+    })();
+    return activeBootstrapPromise;
   },
 
   refreshSessionUser: async () => {

@@ -1,31 +1,36 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import { User } from '../models/User';
-import { Workspace } from '../models/Workspace';
-import { hashPassword, verifyPassword } from '../auth/password';
-import { sendTransactionalEmail } from '../services/email';
-import { ProviderNotConfiguredError } from '../services/entitlements';
+import { User } from '../models/User.js';
+import { Workspace } from '../models/Workspace.js';
+import { hashPassword, verifyPassword } from '../auth/password.js';
+import { sendTransactionalEmail } from '../services/email.js';
+import { ProviderNotConfiguredError } from '../services/entitlements.js';
 import {
   generateAccessToken,
   generateRefreshToken,
   verifyRefreshToken,
   getRefreshCookieOptions,
-} from '../auth/jwt';
+} from '../auth/jwt.js';
 import {
+  isConfiguredOAuthCredential,
   generateOAuthState,
+  registerOAuthPendingState,
+  consumeOAuthPendingState,
+  generatePkcePair,
   verifyOAuthState,
+  resolveOAuthCallbackUrl,
   buildGoogleAuthUrl,
   buildGitHubAuthUrl,
   linkOAuthIdentity,
-} from '../auth/oauth';
+} from '../auth/oauth.js';
 import {
   authRateLimiter,
   refreshRateLimiter,
   oauthRateLimiter,
-} from '../auth/rate-limiter';
-import { authenticate } from '../middleware/authenticate';
-import { validateBody } from '../middleware/validate';
+} from '../auth/rate-limiter.js';
+import { authenticate } from '../middleware/authenticate.js';
+import { validateBody } from '../middleware/validate.js';
 import { UserRegisterValidator, UserLoginValidator } from '@pagecraft/validation';
 import type { ApiResponse } from '@pagecraft/types';
 
@@ -45,6 +50,7 @@ export function createAuthRouter(config: {
   jwtAccessSecret: string;
   jwtRefreshSecret: string;
   isProduction: boolean;
+  frontendUrl?: string;
   googleClientId?: string;
   googleClientSecret?: string;
   googleCallbackUrl?: string;
@@ -54,6 +60,30 @@ export function createAuthRouter(config: {
 }): Router {
   const router = Router();
   const { jwtAccessSecret, jwtRefreshSecret, isProduction } = config;
+  const frontendUrl = (config.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
+  function wantsBrowserRedirect(req: Request): boolean {
+    if (req.query?.format === 'json') return false;
+    const accept = String(req.headers.accept || '');
+    return accept.includes('text/html');
+  }
+
+  function sendOAuthError(
+    req: Request,
+    res: Response,
+    status: number,
+    code: string,
+    message: string
+  ): void {
+    if (wantsBrowserRedirect(req)) {
+      res.redirect(`${frontendUrl}/login?oauthError=${encodeURIComponent(code)}`);
+      return;
+    }
+    res.status(status).json({
+      success: false,
+      error: { code, message },
+    });
+  }
 
   // ----------------------------------------------------
   // POST /api/v1/auth/register
@@ -522,54 +552,103 @@ export function createAuthRouter(config: {
   // OAuth Handshakes & Real Provider Verification
   // ----------------------------------------------------
   router.get('/google', oauthRateLimiter, (req: Request, res: Response): void => {
-    const clientId = config.googleClientId || process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = config.googleClientSecret || process.env.GOOGLE_CLIENT_SECRET;
-    if (!clientId || !clientSecret) {
-      res.status(503).json({
-        success: false,
-        error: {
-          code: 'OAUTH_NOT_CONFIGURED',
-          message: 'Google OAuth credentials (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) are not configured.',
-        },
-      });
+    const rawClientId = config.googleClientId || process.env.GOOGLE_CLIENT_ID;
+    const rawClientSecret = config.googleClientSecret || process.env.GOOGLE_CLIENT_SECRET;
+    if (!isConfiguredOAuthCredential(rawClientId) || !isConfiguredOAuthCredential(rawClientSecret)) {
+      sendOAuthError(
+        req,
+        res,
+        503,
+        'GOOGLE_NOT_CONFIGURED',
+        'Google OAuth credentials (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) are not configured.'
+      );
       return;
     }
 
-    const redirectUri =
-      config.googleCallbackUrl ||
-      process.env.GOOGLE_CALLBACK_URL ||
-      `${req.protocol}://${req.get('host')}/api/v1/auth/google/callback`;
+    const redirectUri = resolveOAuthCallbackUrl({
+      configuredUrl: config.googleCallbackUrl,
+      envUrl: process.env.GOOGLE_CALLBACK_URL,
+      fallbackPath: '/api/v1/auth/google/callback',
+      protocol: req.protocol,
+      host: req.get('host'),
+    });
     const state = generateOAuthState();
-    res.cookie('oauth_state_google', state, {
+    const { codeVerifier, codeChallenge } = generatePkcePair();
+    registerOAuthPendingState(state);
+
+    const oauthCookieOpts = {
       httpOnly: true,
       maxAge: 10 * 60 * 1000,
       secure: isProduction,
       path: '/api/v1/auth',
-      sameSite: 'lax',
+      sameSite: 'lax' as const,
+    };
+    res.cookie('oauth_state_google', state, oauthCookieOpts);
+    res.cookie('oauth_pkce_google', codeVerifier, oauthCookieOpts);
+
+    const authUrl = buildGoogleAuthUrl({
+      clientId: rawClientId,
+      redirectUri,
+      state,
+      codeChallenge,
     });
-    const authUrl = buildGoogleAuthUrl({ clientId, redirectUri, state });
     res.redirect(authUrl);
   });
 
   router.get('/google/callback', oauthRateLimiter, async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { code, state, testUser } = req.query as Record<string, string>;
-      const expectedState = req.cookies?.oauth_state_google;
-
-      // Strict CSRF verification: BOTH state and expectedState must be present and match
-      if (!state || !expectedState || !verifyOAuthState(state, expectedState)) {
-        res.status(403).json({
-          success: false,
-          error: { code: 'OAUTH_CSRF_FAILED', message: 'OAuth state mismatch or missing. Request may have been forged.' },
-        });
-        return;
-      }
-      res.clearCookie('oauth_state_google', {
+    const clearGoogleOAuthCookies = () => {
+      const clearOpts = {
         path: '/api/v1/auth',
         httpOnly: true,
         secure: isProduction,
-        sameSite: 'lax',
-      });
+        sameSite: 'lax' as const,
+      };
+      res.clearCookie('oauth_state_google', clearOpts);
+      res.clearCookie('oauth_pkce_google', clearOpts);
+    };
+
+    try {
+      const { code, state, error, testUser } = req.query as Record<string, string>;
+      const expectedState = req.cookies?.oauth_state_google;
+      const pkceVerifier = req.cookies?.oauth_pkce_google as string | undefined;
+
+      // Strict CSRF verification: BOTH state and expectedState must be present and match
+      if (!state || !expectedState || !verifyOAuthState(state, expectedState)) {
+        clearGoogleOAuthCookies();
+        sendOAuthError(
+          req,
+          res,
+          403,
+          'OAUTH_CSRF_FAILED',
+          'OAuth state mismatch or missing. Request may have been forged.'
+        );
+        return;
+      }
+      clearGoogleOAuthCookies();
+
+      if (!(testUser && process.env.NODE_ENV === 'test') && !consumeOAuthPendingState(state)) {
+        sendOAuthError(
+          req,
+          res,
+          403,
+          'OAUTH_CSRF_FAILED',
+          'OAuth sign-in state expired or was already consumed. Please try again.'
+        );
+        return;
+      }
+
+      if (error) {
+        sendOAuthError(
+          req,
+          res,
+          400,
+          error === 'access_denied' ? 'OAUTH_CANCELLED' : 'OAUTH_PROVIDER_ERROR',
+          error === 'access_denied'
+            ? 'Google sign-in was cancelled.'
+            : 'Google authentication did not complete.'
+        );
+        return;
+      }
 
       let googleProfile: {
         googleId: string;
@@ -582,57 +661,62 @@ export function createAuthRouter(config: {
       if (testUser && process.env.NODE_ENV === 'test') {
         googleProfile = JSON.parse(Buffer.from(testUser, 'base64').toString());
       } else {
-        const clientId = config.googleClientId || process.env.GOOGLE_CLIENT_ID;
-        const clientSecret = config.googleClientSecret || process.env.GOOGLE_CLIENT_SECRET;
-        if (!clientId || !clientSecret) {
-          res.status(503).json({
-            success: false,
-            error: {
-              code: 'OAUTH_NOT_CONFIGURED',
-              message: 'Google OAuth credentials are not configured.',
-            },
-          });
+        const rawClientId = config.googleClientId || process.env.GOOGLE_CLIENT_ID;
+        const rawClientSecret = config.googleClientSecret || process.env.GOOGLE_CLIENT_SECRET;
+        if (!isConfiguredOAuthCredential(rawClientId) || !isConfiguredOAuthCredential(rawClientSecret)) {
+          sendOAuthError(req, res, 503, 'GOOGLE_NOT_CONFIGURED', 'Google OAuth credentials are not configured.');
           return;
         }
         if (!code) {
-          res.status(400).json({
-            success: false,
-            error: { code: 'OAUTH_CODE_MISSING', message: 'Authorization code is required.' },
-          });
+          sendOAuthError(req, res, 400, 'OAUTH_CODE_MISSING', 'Authorization code is required.');
           return;
         }
 
-        const redirectUri =
-          config.googleCallbackUrl ||
-          process.env.GOOGLE_CALLBACK_URL ||
-          `${req.protocol}://${req.get('host')}/api/v1/auth/google/callback`;
+        const redirectUri = resolveOAuthCallbackUrl({
+          configuredUrl: config.googleCallbackUrl,
+          envUrl: process.env.GOOGLE_CALLBACK_URL,
+          fallbackPath: '/api/v1/auth/google/callback',
+          protocol: req.protocol,
+          host: req.get('host'),
+        });
+
+        const tokenBody = new URLSearchParams({
+          code,
+          client_id: rawClientId,
+          client_secret: rawClientSecret,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+        });
+        if (pkceVerifier) {
+          tokenBody.set('code_verifier', pkceVerifier);
+        }
 
         const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            code,
-            client_id: clientId,
-            client_secret: clientSecret,
-            redirect_uri: redirectUri,
-            grant_type: 'authorization_code',
-          }).toString(),
+          body: tokenBody.toString(),
         });
 
         if (!tokenResp.ok) {
-          res.status(401).json({
-            success: false,
-            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'Failed to exchange Google authorization code.' },
-          });
+          sendOAuthError(
+            req,
+            res,
+            401,
+            'OAUTH_TOKEN_EXCHANGE_FAILED',
+            'Failed to exchange Google authorization code.'
+          );
           return;
         }
 
         const tokenJson = (await tokenResp.json()) as { access_token?: string };
         if (!tokenJson.access_token) {
-          res.status(401).json({
-            success: false,
-            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'Google did not return an access token.' },
-          });
+          sendOAuthError(
+            req,
+            res,
+            401,
+            'OAUTH_TOKEN_EXCHANGE_FAILED',
+            'Google did not return an access token.'
+          );
           return;
         }
 
@@ -640,10 +724,7 @@ export function createAuthRouter(config: {
           headers: { Authorization: `Bearer ${tokenJson.access_token}` },
         });
         if (!userResp.ok) {
-          res.status(401).json({
-            success: false,
-            error: { code: 'OAUTH_PROFILE_FAILED', message: 'Failed to retrieve Google user profile.' },
-          });
+          sendOAuthError(req, res, 401, 'OAUTH_PROFILE_FAILED', 'Failed to retrieve Google user profile.');
           return;
         }
 
@@ -657,15 +738,14 @@ export function createAuthRouter(config: {
         };
       }
 
-      // Verified email validation: Reject unverified or missing email verification metadata
-      if (googleProfile.emailVerified !== true) {
-        res.status(400).json({
-          success: false,
-          error: {
-            code: 'OAUTH_EMAIL_UNVERIFIED',
-            message: 'The email address associated with your Google account is not verified by Google or lacks verification metadata. Account linking denied.',
-          },
-        });
+      if (!googleProfile.googleId || !googleProfile.email || googleProfile.emailVerified !== true) {
+        sendOAuthError(
+          req,
+          res,
+          400,
+          'OAUTH_EMAIL_UNVERIFIED',
+          'The email address associated with your Google account is not verified by Google or lacks verification metadata.'
+        );
         return;
       }
 
@@ -677,7 +757,7 @@ export function createAuthRouter(config: {
       if (!user) {
         user = new User({
           email: normalizedEmail,
-          name: googleProfile.name,
+          name: googleProfile.name.slice(0, 60),
           avatarUrl: googleProfile.avatarUrl,
           plan: 'free',
           role: 'user',
@@ -686,23 +766,22 @@ export function createAuthRouter(config: {
         });
         await user.save();
 
-        const safeSlug = `${googleProfile.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now().toString(36)}`;
+        const safeSlug = `${googleProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ws'}-${Date.now().toString(36)}`;
         await new Workspace({
-          name: `${googleProfile.name}'s Workspace`,
+          name: `${googleProfile.name.slice(0, 48)}'s Workspace`,
           slug: safeSlug,
           ownerId: user._id,
           members: [{ userId: user._id, role: 'owner', joinedAt: new Date() }],
         }).save();
       } else {
-        // Prevent Account Conflict: if user is already linked to a different Google ID
         if (user.oauthProviders?.googleId && user.oauthProviders.googleId !== googleProfile.googleId) {
-          res.status(409).json({
-            success: false,
-            error: {
-              code: 'OAUTH_ACCOUNT_CONFLICT',
-              message: 'This Pagecraft account is already linked to a different Google identity.',
-            },
-          });
+          sendOAuthError(
+            req,
+            res,
+            409,
+            'OAUTH_ACCOUNT_CONFLICT',
+            'This Pagecraft account is already linked to a different Google identity.'
+          );
           return;
         }
 
@@ -724,6 +803,12 @@ export function createAuthRouter(config: {
 
       res.cookie('refresh_token', refreshToken, getRefreshCookieOptions(isProduction));
 
+      if (wantsBrowserRedirect(req)) {
+        // Never expose accessToken or refreshToken in URL query parameters; frontend exchanges HttpOnly refresh cookie via POST /auth/refresh
+        res.redirect(`${frontendUrl}/oauth/callback?provider=google`);
+        return;
+      }
+
       res.status(200).json({
         success: true,
         data: {
@@ -734,62 +819,114 @@ export function createAuthRouter(config: {
         },
       });
     } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'OAUTH_ERROR', message: isProduction ? 'OAuth authentication failed' : err.message },
-      });
+      sendOAuthError(
+        req,
+        res,
+        500,
+        'OAUTH_ERROR',
+        isProduction ? 'OAuth authentication failed' : err.message || 'OAuth authentication failed'
+      );
     }
   });
 
   router.get('/github', oauthRateLimiter, (req: Request, res: Response): void => {
-    const clientId = config.githubClientId || process.env.GITHUB_CLIENT_ID;
-    const clientSecret = config.githubClientSecret || process.env.GITHUB_CLIENT_SECRET;
-    if (!clientId || !clientSecret) {
-      res.status(503).json({
-        success: false,
-        error: {
-          code: 'OAUTH_NOT_CONFIGURED',
-          message: 'GitHub OAuth credentials (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET) are not configured.',
-        },
-      });
+    const rawClientId = config.githubClientId || process.env.GITHUB_CLIENT_ID;
+    const rawClientSecret = config.githubClientSecret || process.env.GITHUB_CLIENT_SECRET;
+    if (!isConfiguredOAuthCredential(rawClientId) || !isConfiguredOAuthCredential(rawClientSecret)) {
+      sendOAuthError(
+        req,
+        res,
+        503,
+        'GITHUB_NOT_CONFIGURED',
+        'GitHub OAuth credentials (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET) are not configured.'
+      );
       return;
     }
 
-    const redirectUri =
-      config.githubCallbackUrl ||
-      process.env.GITHUB_CALLBACK_URL ||
-      `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
+    const redirectUri = resolveOAuthCallbackUrl({
+      configuredUrl: config.githubCallbackUrl,
+      envUrl: process.env.GITHUB_CALLBACK_URL,
+      fallbackPath: '/api/v1/auth/github/callback',
+      protocol: req.protocol,
+      host: req.get('host'),
+    });
     const state = generateOAuthState();
-    res.cookie('oauth_state_github', state, {
+    const { codeVerifier, codeChallenge } = generatePkcePair();
+    registerOAuthPendingState(state);
+
+    const oauthCookieOpts = {
       httpOnly: true,
       maxAge: 10 * 60 * 1000,
       secure: isProduction,
       path: '/api/v1/auth',
-      sameSite: 'lax',
+      sameSite: 'lax' as const,
+    };
+    res.cookie('oauth_state_github', state, oauthCookieOpts);
+    res.cookie('oauth_pkce_github', codeVerifier, oauthCookieOpts);
+
+    const authUrl = buildGitHubAuthUrl({
+      clientId: rawClientId,
+      redirectUri,
+      state,
+      codeChallenge,
     });
-    const authUrl = buildGitHubAuthUrl({ clientId, redirectUri, state });
     res.redirect(authUrl);
   });
 
   router.get('/github/callback', oauthRateLimiter, async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { code, state, testUser } = req.query as Record<string, string>;
-      const expectedState = req.cookies?.oauth_state_github;
-
-      // Strict CSRF verification: BOTH state and expectedState must be present and match
-      if (!state || !expectedState || !verifyOAuthState(state, expectedState)) {
-        res.status(403).json({
-          success: false,
-          error: { code: 'OAUTH_CSRF_FAILED', message: 'OAuth state mismatch or missing. Request may have been forged.' },
-        });
-        return;
-      }
-      res.clearCookie('oauth_state_github', {
+    const clearGitHubOAuthCookies = () => {
+      const clearOpts = {
         path: '/api/v1/auth',
         httpOnly: true,
         secure: isProduction,
-        sameSite: 'lax',
-      });
+        sameSite: 'lax' as const,
+      };
+      res.clearCookie('oauth_state_github', clearOpts);
+      res.clearCookie('oauth_pkce_github', clearOpts);
+    };
+
+    try {
+      const { code, state, error, testUser } = req.query as Record<string, string>;
+      const expectedState = req.cookies?.oauth_state_github;
+      const pkceVerifier = req.cookies?.oauth_pkce_github as string | undefined;
+
+      // Strict CSRF verification: BOTH state and expectedState must be present and match
+      if (!state || !expectedState || !verifyOAuthState(state, expectedState)) {
+        clearGitHubOAuthCookies();
+        sendOAuthError(
+          req,
+          res,
+          403,
+          'OAUTH_CSRF_FAILED',
+          'OAuth state mismatch or missing. Request may have been forged.'
+        );
+        return;
+      }
+      clearGitHubOAuthCookies();
+
+      if (!(testUser && process.env.NODE_ENV === 'test') && !consumeOAuthPendingState(state)) {
+        sendOAuthError(
+          req,
+          res,
+          403,
+          'OAUTH_CSRF_FAILED',
+          'OAuth sign-in state expired or was already consumed. Please try again.'
+        );
+        return;
+      }
+
+      if (error) {
+        sendOAuthError(
+          req,
+          res,
+          400,
+          error === 'access_denied' ? 'OAUTH_CANCELLED' : 'OAUTH_PROVIDER_ERROR',
+          error === 'access_denied'
+            ? 'GitHub authorization was cancelled.'
+            : 'GitHub authentication did not complete.'
+        );
+        return;
+      }
 
       let githubProfile: {
         githubId: string;
@@ -804,30 +941,24 @@ export function createAuthRouter(config: {
       if (testUser && process.env.NODE_ENV === 'test') {
         githubProfile = JSON.parse(Buffer.from(testUser, 'base64').toString());
       } else {
-        const clientId = config.githubClientId || process.env.GITHUB_CLIENT_ID;
-        const clientSecret = config.githubClientSecret || process.env.GITHUB_CLIENT_SECRET;
-        if (!clientId || !clientSecret) {
-          res.status(503).json({
-            success: false,
-            error: {
-              code: 'OAUTH_NOT_CONFIGURED',
-              message: 'GitHub OAuth credentials are not configured.',
-            },
-          });
+        const rawClientId = config.githubClientId || process.env.GITHUB_CLIENT_ID;
+        const rawClientSecret = config.githubClientSecret || process.env.GITHUB_CLIENT_SECRET;
+        if (!isConfiguredOAuthCredential(rawClientId) || !isConfiguredOAuthCredential(rawClientSecret)) {
+          sendOAuthError(req, res, 503, 'GITHUB_NOT_CONFIGURED', 'GitHub OAuth credentials are not configured.');
           return;
         }
         if (!code) {
-          res.status(400).json({
-            success: false,
-            error: { code: 'OAUTH_CODE_MISSING', message: 'Authorization code is required.' },
-          });
+          sendOAuthError(req, res, 400, 'OAUTH_CODE_MISSING', 'Authorization code is required.');
           return;
         }
 
-        const redirectUri =
-          config.githubCallbackUrl ||
-          process.env.GITHUB_CALLBACK_URL ||
-          `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
+        const redirectUri = resolveOAuthCallbackUrl({
+          configuredUrl: config.githubCallbackUrl,
+          envUrl: process.env.GITHUB_CALLBACK_URL,
+          fallbackPath: '/api/v1/auth/github/callback',
+          protocol: req.protocol,
+          host: req.get('host'),
+        });
 
         const tokenResp = await fetch('https://github.com/login/oauth/access_token', {
           method: 'POST',
@@ -836,27 +967,34 @@ export function createAuthRouter(config: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            client_id: clientId,
-            client_secret: clientSecret,
+            client_id: rawClientId,
+            client_secret: rawClientSecret,
             code,
             redirect_uri: redirectUri,
+            ...(pkceVerifier ? { code_verifier: pkceVerifier } : {}),
           }),
         });
 
         if (!tokenResp.ok) {
-          res.status(401).json({
-            success: false,
-            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'Failed to exchange GitHub authorization code.' },
-          });
+          sendOAuthError(
+            req,
+            res,
+            401,
+            'OAUTH_TOKEN_EXCHANGE_FAILED',
+            'Failed to exchange GitHub authorization code.'
+          );
           return;
         }
 
         const tokenJson = (await tokenResp.json()) as { access_token?: string };
         if (!tokenJson.access_token) {
-          res.status(401).json({
-            success: false,
-            error: { code: 'OAUTH_TOKEN_EXCHANGE_FAILED', message: 'GitHub did not return an access token.' },
-          });
+          sendOAuthError(
+            req,
+            res,
+            401,
+            'OAUTH_TOKEN_EXCHANGE_FAILED',
+            'GitHub did not return an access token.'
+          );
           return;
         }
 
@@ -871,10 +1009,13 @@ export function createAuthRouter(config: {
         ]);
 
         if (!userResp.ok || !emailsResp.ok) {
-          res.status(401).json({
-            success: false,
-            error: { code: 'OAUTH_PROFILE_FAILED', message: 'Failed to fetch GitHub profile or verified emails.' },
-          });
+          sendOAuthError(
+            req,
+            res,
+            401,
+            'OAUTH_PROFILE_FAILED',
+            'Failed to fetch GitHub profile or verified emails.'
+          );
           return;
         }
 
@@ -884,28 +1025,40 @@ export function createAuthRouter(config: {
           primary: boolean;
           verified: boolean;
         }>;
-        const primaryVerified = ghEmails.find((e) => e.primary && e.verified) || ghEmails.find((e) => e.verified);
+        const primaryVerified =
+          Array.isArray(ghEmails) &&
+          (ghEmails.find((e) => e.primary && e.verified) || ghEmails.find((e) => e.verified));
+
+        if (!primaryVerified || !primaryVerified.verified) {
+          sendOAuthError(
+            req,
+            res,
+            400,
+            'GITHUB_EMAIL_PRIVATE',
+            'No verified email address was returned by GitHub. Ensure user:email is authorized and a verified primary email exists on your GitHub account.'
+          );
+          return;
+        }
 
         githubProfile = {
           githubId: String(ghUser.id || ''),
-          email: primaryVerified?.email || String(ghUser.email || ''),
+          email: primaryVerified.email,
           name: String(ghUser.name || ghUser.login || 'GitHub User'),
           avatarUrl: ghUser.avatar_url || '',
-          emailVerified: Boolean(primaryVerified?.verified),
+          emailVerified: true,
           githubUsername: ghUser.login,
           githubAccessToken: tokenJson.access_token,
         };
       }
 
-      // Verified email validation: Reject unverified or missing email verification metadata
-      if (githubProfile.emailVerified !== true) {
-        res.status(400).json({
-          success: false,
-          error: {
-            code: 'OAUTH_EMAIL_UNVERIFIED',
-            message: 'The email address associated with your GitHub account is not verified by GitHub or lacks verification metadata. Account linking denied.',
-          },
-        });
+      if (!githubProfile.githubId || !githubProfile.email || githubProfile.emailVerified !== true) {
+        sendOAuthError(
+          req,
+          res,
+          400,
+          'OAUTH_EMAIL_UNVERIFIED',
+          'The email address associated with your GitHub account is not verified or lacks verification metadata.'
+        );
         return;
       }
 
@@ -917,7 +1070,7 @@ export function createAuthRouter(config: {
       if (!user) {
         user = new User({
           email: normalizedEmail,
-          name: githubProfile.name,
+          name: githubProfile.name.slice(0, 60),
           avatarUrl: githubProfile.avatarUrl,
           plan: 'free',
           role: 'user',
@@ -928,23 +1081,22 @@ export function createAuthRouter(config: {
         });
         await user.save();
 
-        const safeSlug = `${githubProfile.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now().toString(36)}`;
+        const safeSlug = `${githubProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ws'}-${Date.now().toString(36)}`;
         await new Workspace({
-          name: `${githubProfile.name}'s Workspace`,
+          name: `${githubProfile.name.slice(0, 48)}'s Workspace`,
           slug: safeSlug,
           ownerId: user._id,
           members: [{ userId: user._id, role: 'owner', joinedAt: new Date() }],
         }).save();
       } else {
-        // Prevent Account Conflict: if user is already linked to a different GitHub ID
         if (user.oauthProviders?.githubId && user.oauthProviders.githubId !== githubProfile.githubId) {
-          res.status(409).json({
-            success: false,
-            error: {
-              code: 'OAUTH_ACCOUNT_CONFLICT',
-              message: 'This Pagecraft account is already linked to a different GitHub identity.',
-            },
-          });
+          sendOAuthError(
+            req,
+            res,
+            409,
+            'OAUTH_ACCOUNT_CONFLICT',
+            'This Pagecraft account is already linked to a different GitHub identity.'
+          );
           return;
         }
 
@@ -972,6 +1124,11 @@ export function createAuthRouter(config: {
 
       res.cookie('refresh_token', refreshToken, getRefreshCookieOptions(isProduction));
 
+      if (wantsBrowserRedirect(req)) {
+        res.redirect(`${frontendUrl}/oauth/callback?provider=github`);
+        return;
+      }
+
       res.status(200).json({
         success: true,
         data: {
@@ -982,10 +1139,13 @@ export function createAuthRouter(config: {
         },
       });
     } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'OAUTH_ERROR', message: isProduction ? 'OAuth authentication failed' : err.message },
-      });
+      sendOAuthError(
+        req,
+        res,
+        500,
+        'OAUTH_ERROR',
+        isProduction ? 'OAuth authentication failed' : err.message || 'OAuth authentication failed'
+      );
     }
   });
 
