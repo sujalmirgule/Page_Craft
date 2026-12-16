@@ -18,6 +18,7 @@ export interface IShowcaseEntryDocument extends Document {
   ratingSum: number;
   averageRating: number;
   isFeatured: boolean;
+  isCuratedExample?: boolean;
   moderationStatus: 'approved' | 'pending' | 'flagged' | 'removed';
   moderationNote?: string;
   createdAt: Date;
@@ -47,6 +48,7 @@ const ShowcaseEntrySchema = new Schema<IShowcaseEntryDocument>(
     ratingSum: { type: Number, default: 0, min: 0 },
     averageRating: { type: Number, default: 0, min: 0, max: 5 },
     isFeatured: { type: Boolean, default: false, index: true },
+    isCuratedExample: { type: Boolean, default: false, index: true },
     moderationStatus: {
       type: String,
       enum: ['approved', 'pending', 'flagged', 'removed'],

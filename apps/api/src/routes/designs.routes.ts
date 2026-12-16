@@ -2,23 +2,46 @@ import { Router, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { validateBody } from '../middleware/validate';
-import { Portfolio } from '../models/Portfolio';
-import { Workspace } from '../models/Workspace';
-import { ReusableDesign } from '../models/ReusableDesign';
-import { DesignPurchase } from '../models/DesignPurchase';
-import { PaymentTransaction } from '../models/PaymentTransaction';
+import { authenticate } from '../middleware/authenticate.js';
+import { verifyAccessToken } from '../auth/jwt.js';
+import { validateBody } from '../middleware/validate.js';
+import { Portfolio } from '../models/Portfolio.js';
+import { Workspace } from '../models/Workspace.js';
+import { ReusableDesign } from '../models/ReusableDesign.js';
+import { DesignPurchase } from '../models/DesignPurchase.js';
+import { PaymentTransaction } from '../models/PaymentTransaction.js';
 import { can } from '@pagecraft/permissions';
 import { clonePortfolioDocument } from '@pagecraft/document-engine';
-import { normalizeSlug, validatePortfolioSlug } from '@pagecraft/validation';
+import {
+  normalizeSlug,
+  validatePortfolioSlug,
+  SafeMediaUrlSchema,
+} from '@pagecraft/validation';
 import {
   calculateRevenueSplit,
   createRazorpayOrder,
   verifyRazorpayPaymentSignature,
-} from '../services/razorpay';
-import { ProviderNotConfiguredError } from '../services/entitlements';
+} from '../services/razorpay.js';
+import { ProviderNotConfiguredError } from '../services/entitlements.js';
+import { recordPortfolioSnapshot } from './versioning.routes.js';
 import type { PortfolioDocument } from '@pagecraft/types';
+
+function resolveOptionalUserId(req: Request, jwtAccessSecret: string): string | null {
+  try {
+    let token: string | undefined;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.substring(7).trim();
+    } else if (req.cookies?.access_token) {
+      token = req.cookies.access_token;
+    }
+    if (!token) return null;
+    const payload = verifyAccessToken(token, jwtAccessSecret);
+    return payload.userId || null;
+  } catch {
+    return null;
+  }
+}
 
 const ContributeDesignSchema = z.object({
   portfolioId: z.string().min(1),
@@ -29,13 +52,17 @@ const ContributeDesignSchema = z.object({
   tags: z.array(z.string().max(30)).max(8).default([]),
   visibility: z.enum(['free', 'paid', 'private']).default('free'),
   priceInr: z.number().min(0).max(50000).default(0),
-  thumbnailUrl: z.string().url().optional().or(z.literal('')),
+  thumbnailUrl: SafeMediaUrlSchema.optional().or(z.literal('')),
 });
 
 const ApplyDesignSchema = z.object({
   workspaceId: z.string().min(1),
   title: z.string().min(1).max(120).optional(),
   slug: z.string().min(3).max(50),
+});
+
+const ApplyToExistingPortfolioSchema = z.object({
+  confirmOverwrite: z.literal(true),
 });
 
 const VerifyDesignPaymentSchema = z.object({
@@ -47,30 +74,63 @@ const VerifyDesignPaymentSchema = z.object({
 export function createDesignsRouter(jwtAccessSecret: string): Router {
   const router = Router();
 
-  // GET /api/v1/designs — Public gallery of Free & Paid approved Reusable Designs (+ caller's Private designs if authenticated)
+  // GET /api/v1/designs — Public gallery of Free & Paid Reusable Designs (+ caller's Private designs when visibility='private')
   router.get('/', async (req: Request, res: Response): Promise<void> => {
     try {
-      const category = typeof req.query.category === 'string' ? req.query.category : undefined;
-      const visibility = typeof req.query.visibility === 'string' ? req.query.visibility : undefined;
+      const category = typeof req.query.category === 'string' ? req.query.category.trim().toLowerCase() : undefined;
+      const visibility = typeof req.query.visibility === 'string' ? req.query.visibility.trim().toLowerCase() : undefined;
       const search = typeof req.query.search === 'string' ? req.query.search.trim() : undefined;
 
       const filter: Record<string, any> = {
         moderationStatus: 'approved',
-        visibility: visibility && ['free', 'paid'].includes(visibility) ? visibility : { $in: ['free', 'paid'] },
       };
 
-      if (category && category !== 'all') {
-        filter.category = category;
-      }
-      if (search) {
-        filter.$or = [
-          { title: { $regex: search, $options: 'i' } },
-          { description: { $regex: search, $options: 'i' } },
-          { tags: { $regex: search, $options: 'i' } },
-        ];
+      if (visibility === 'private') {
+        const callerId = resolveOptionalUserId(req, jwtAccessSecret);
+        if (!callerId || !mongoose.isValidObjectId(callerId)) {
+          res.status(200).json({
+            success: true,
+            data: [],
+            meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
+          });
+          return;
+        }
+        filter.visibility = 'private';
+        filter.authorId = new mongoose.Types.ObjectId(callerId);
+      } else if (visibility === 'free' || visibility === 'paid') {
+        filter.visibility = visibility;
+      } else {
+        filter.visibility = { $in: ['free', 'paid'] };
       }
 
-      const designs = await ReusableDesign.find(filter).sort({ useCount: -1, createdAt: -1 }).limit(100);
+      const andClauses: Record<string, any>[] = [];
+      if (category && category !== 'all') {
+        andClauses.push({
+          $or: [
+            { category },
+            { styleTags: category },
+            { tags: category },
+          ],
+        });
+      }
+      if (search) {
+        andClauses.push({
+          $or: [
+            { title: { $regex: search, $options: 'i' } },
+            { description: { $regex: search, $options: 'i' } },
+            { audience: { $regex: search, $options: 'i' } },
+            { tags: { $regex: search, $options: 'i' } },
+            { styleTags: { $regex: search, $options: 'i' } },
+          ],
+        });
+      }
+      if (andClauses.length > 0) {
+        filter.$and = andClauses;
+      }
+
+      const designs = await ReusableDesign.find(filter)
+        .sort({ isOfficialTemplate: -1, templateKey: 1, useCount: -1, createdAt: -1 })
+        .limit(100);
       res.status(200).json({
         success: true,
         data: designs,
@@ -434,6 +494,151 @@ export function createDesignsRouter(jwtAccessSecret: string): Router {
       }
     }
   );
+
+  // POST /api/v1/designs/:designId/apply-to-portfolio/:portfolioId — Apply template as an independent copy onto an existing portfolio (explicit overwrite confirmation required)
+  router.post(
+    '/:designId/apply-to-portfolio/:portfolioId',
+    authenticate(jwtAccessSecret),
+    validateBody(ApplyToExistingPortfolioSchema),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const designId = String(req.params.designId);
+        const portfolioId = String(req.params.portfolioId);
+        if (!mongoose.isValidObjectId(designId) || !mongoose.isValidObjectId(portfolioId)) {
+          res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid designId or portfolioId' } });
+          return;
+        }
+
+        const [design, portfolio] = await Promise.all([
+          ReusableDesign.findById(designId),
+          Portfolio.findById(portfolioId),
+        ]);
+
+        if (!design || design.moderationStatus !== 'approved') {
+          res.status(404).json({ success: false, error: { code: 'DESIGN_NOT_FOUND', message: 'Reusable design not found' } });
+          return;
+        }
+        if (!portfolio) {
+          res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Target portfolio not found' } });
+          return;
+        }
+
+        const ws = await Workspace.findById(portfolio.workspaceId);
+        const role = ws?.getMemberRole(req.user!.id);
+        if (!ws || !role || !can(role, 'portfolio:update')) {
+          res.status(403).json({
+            success: false,
+            error: { code: 'INSUFFICIENT_PERMISSIONS', message: 'Workspace editor or owner permission required to update this portfolio' },
+          });
+          return;
+        }
+
+        if (design.visibility === 'private' && design.authorId.toString() !== req.user!.id) {
+          res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Private design belongs to another creator' } });
+          return;
+        }
+
+        if (design.visibility === 'paid' && design.authorId.toString() !== req.user!.id) {
+          const paid = await DesignPurchase.findOne({
+            designId: design._id,
+            buyerId: new mongoose.Types.ObjectId(req.user!.id),
+            status: 'paid',
+          });
+          if (!paid) {
+            res.status(402).json({
+              success: false,
+              error: { code: 'PURCHASE_REQUIRED', message: 'This design must be purchased before it can be applied' },
+            });
+            return;
+          }
+        }
+
+        // Preserve safety checkpoint before overwriting existing portfolio layout
+        await recordPortfolioSnapshot(
+          portfolio,
+          req.user!.id,
+          `Before applying "${design.title}"`,
+          'manual'
+        );
+
+        const syntheticSource: PortfolioDocument = {
+          id: design._id.toString(),
+          schemaVersion: 1,
+          ownerId: portfolio.ownerId.toString(),
+          workspaceId: portfolio.workspaceId.toString(),
+          slug: portfolio.slug,
+          title: portfolio.title,
+          isPublished: Boolean(portfolio.isPublished),
+          settings: portfolio.settings ?? { allowSearchIndexing: true },
+          seo: portfolio.seo ?? { metaTitle: portfolio.title, metaDescription: '' },
+          theme: design.designSnapshot.theme,
+          navigation: design.designSnapshot.navigation,
+          pages: design.designSnapshot.pages,
+          createdAt: portfolio.createdAt.toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        const cloned = clonePortfolioDocument(syntheticSource, {
+          slug: portfolio.slug,
+          title: portfolio.title,
+          ownerId: portfolio.ownerId.toString(),
+          workspaceId: portfolio.workspaceId.toString(),
+          generateId: (prefix) => `${prefix}-${crypto.randomUUID()}`,
+        });
+
+        portfolio.theme = cloned.theme;
+        portfolio.navigation = cloned.navigation;
+        portfolio.pages = cloned.pages;
+        portfolio.markModified('theme');
+        portfolio.markModified('navigation');
+        portfolio.markModified('pages');
+        await portfolio.save();
+
+        await ReusableDesign.updateOne({ _id: design._id }, { $inc: { useCount: 1 } });
+
+        res.status(200).json({
+          success: true,
+          data: portfolio,
+          meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
+        });
+      } catch (err: any) {
+        res.status(500).json({ success: false, error: { code: 'APPLY_EXISTING_ERROR', message: err.message } });
+      }
+    }
+  );
+
+  // GET /api/v1/designs/:designId — Fetch single design preview & metadata cleanly
+  router.get('/:designId', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const designId = String(req.params.designId);
+      if (!mongoose.isValidObjectId(designId)) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid designId' } });
+        return;
+      }
+
+      const design = await ReusableDesign.findById(designId);
+      if (!design || design.moderationStatus !== 'approved') {
+        res.status(404).json({ success: false, error: { code: 'DESIGN_NOT_FOUND', message: 'Reusable design not found' } });
+        return;
+      }
+
+      if (design.visibility === 'private') {
+        const callerId = resolveOptionalUserId(req, jwtAccessSecret);
+        if (!callerId || design.authorId.toString() !== callerId) {
+          res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Private design belongs to another creator' } });
+          return;
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        data: design,
+        meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: { code: 'GET_DESIGN_ERROR', message: err.message } });
+    }
+  });
 
   return router;
 }

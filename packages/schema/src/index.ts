@@ -449,3 +449,5 @@ export function createStarterPortfolio(ownerId: string, workspaceId: string, slu
     updatedAt: new Date().toISOString()
   };
 }
+
+export * from './templates.js';

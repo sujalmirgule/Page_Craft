@@ -1,15 +1,17 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { validateBody } from '../middleware/validate';
-import { Portfolio } from '../models/Portfolio';
-import { PublishedSite } from '../models/PublishedSite';
-import { Workspace } from '../models/Workspace';
-import { ShowcaseEntry } from '../models/ShowcaseEntry';
-import { ShowcaseLike, ShowcaseRating, ShowcaseComment } from '../models/ShowcaseInteraction';
-import { createUserNotification } from '../services/notifications';
+import { authenticate } from '../middleware/authenticate.js';
+import { validateBody } from '../middleware/validate.js';
+import { Portfolio } from '../models/Portfolio.js';
+import { PublishedSite } from '../models/PublishedSite.js';
+import { Workspace } from '../models/Workspace.js';
+import { ShowcaseEntry } from '../models/ShowcaseEntry.js';
+import { ShowcaseLike, ShowcaseRating, ShowcaseComment } from '../models/ShowcaseInteraction.js';
+import { createUserNotification } from '../services/notifications.js';
 import { can } from '@pagecraft/permissions';
+
+import { SafeMediaUrlSchema } from '@pagecraft/validation';
 
 const SubmitShowcaseSchema = z.object({
   portfolioId: z.string().min(1),
@@ -17,7 +19,7 @@ const SubmitShowcaseSchema = z.object({
   summary: z.string().min(10).max(500),
   category: z.enum(['software-engineer', 'designer', 'product-manager', 'student', 'other']),
   tags: z.array(z.string().max(30)).max(8).default([]),
-  thumbnailUrl: z.string().url().optional().or(z.literal('')),
+  thumbnailUrl: SafeMediaUrlSchema.optional().or(z.literal('')),
 });
 
 const RateShowcaseSchema = z.object({
@@ -37,14 +39,21 @@ export function createShowcaseRouter(jwtAccessSecret: string): Router {
       const category = typeof req.query.category === 'string' ? req.query.category : undefined;
       const search = typeof req.query.search === 'string' ? req.query.search.trim() : undefined;
       const sort = typeof req.query.sort === 'string' ? req.query.sort : 'featured';
+      const featured = typeof req.query.featured === 'string' ? req.query.featured : undefined;
 
-      const filter: Record<string, any> = { moderationStatus: 'approved' };
+      const activePortfolioIds = await PublishedSite.distinct('portfolioId', { isActive: true });
+      const filter: Record<string, any> = {
+        moderationStatus: 'approved',
+        portfolioId: { $in: activePortfolioIds },
+      };
       if (category && category !== 'all') filter.category = category;
+      if (featured === 'true') filter.isFeatured = true;
       if (search) {
         filter.$or = [
           { title: { $regex: search, $options: 'i' } },
           { summary: { $regex: search, $options: 'i' } },
           { tags: { $regex: search, $options: 'i' } },
+          { authorName: { $regex: search, $options: 'i' } },
         ];
       }
 
@@ -69,7 +78,7 @@ export function createShowcaseRouter(jwtAccessSecret: string): Router {
     }
   });
 
-  // GET /api/v1/showcase/:entryId — Detailed showcase entry & approved comments
+  // GET /api/v1/showcase/:entryId — Detailed showcase entry, active snapshot preview & approved comments
   router.get('/:entryId', async (req: Request, res: Response): Promise<void> => {
     try {
       const entryId = String(req.params.entryId);
@@ -84,16 +93,31 @@ export function createShowcaseRouter(jwtAccessSecret: string): Router {
         return;
       }
 
-      const comments = await ShowcaseComment.find({
-        entryId: entry._id,
-        moderationStatus: 'approved',
-      })
-        .sort({ createdAt: -1 })
-        .limit(100);
+      const [comments, published] = await Promise.all([
+        ShowcaseComment.find({
+          entryId: entry._id,
+          moderationStatus: 'approved',
+        })
+          .sort({ createdAt: -1 })
+          .limit(100),
+        PublishedSite.findOne(
+          entry.publishedSiteId
+            ? { _id: entry.publishedSiteId, isActive: true }
+            : { portfolioId: entry.portfolioId, isActive: true }
+        ),
+      ]);
+
+      if (!published) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'SHOWCASE_NOT_FOUND', message: 'Published portfolio snapshot is no longer active' },
+        });
+        return;
+      }
 
       res.status(200).json({
         success: true,
-        data: { entry, comments },
+        data: { entry, comments, snapshot: published.snapshot },
         meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
       });
     } catch (err: any) {

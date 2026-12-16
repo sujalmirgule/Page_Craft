@@ -5,6 +5,11 @@ export type DesignVisibility = 'free' | 'paid' | 'private';
 export type ModerationStatus = 'approved' | 'pending' | 'flagged' | 'removed';
 
 export interface IReusableDesignDocument extends Document {
+  templateKey?: string;
+  isOfficialTemplate?: boolean;
+  version?: number;
+  audience?: string;
+  styleTags?: string[];
   title: string;
   slug: string;
   description: string;
@@ -28,6 +33,17 @@ export interface IReusableDesignDocument extends Document {
 
 const ReusableDesignSchema = new Schema<IReusableDesignDocument>(
   {
+    templateKey: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      sparse: true,
+      unique: true,
+    },
+    isOfficialTemplate: { type: Boolean, default: false, index: true },
+    version: { type: Number, default: 1, min: 1 },
+    audience: { type: String, trim: true, maxlength: 200, default: '' },
+    styleTags: { type: [String], default: [], index: true },
     title: { type: String, required: true, trim: true, minlength: 2, maxlength: 120 },
     slug: {
       type: String,
