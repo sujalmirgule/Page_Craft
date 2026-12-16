@@ -2,18 +2,18 @@ import crypto from 'node:crypto';
 import express, { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { validateBody } from '../middleware/validate';
-import { aiRateLimiter } from '../auth/rate-limiter';
-import { User } from '../models/User';
-import { Workspace } from '../models/Workspace';
-import { Portfolio, IPortfolioDocument } from '../models/Portfolio';
-import { PublishedSite } from '../models/PublishedSite';
+import { authenticate } from '../middleware/authenticate.js';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { validateBody } from '../middleware/validate.js';
+import { aiRateLimiter } from '../auth/rate-limiter.js';
+import { User } from '../models/User.js';
+import { Workspace } from '../models/Workspace.js';
+import { Portfolio, IPortfolioDocument } from '../models/Portfolio.js';
+import { PublishedSite } from '../models/PublishedSite.js';
 import {
   AiConversationSession,
   IAssistantActionProposal,
-} from '../models/AiConversationSession';
+} from '../models/AiConversationSession.js';
 import { createDefaultBlock, OFFICIAL_BLOCK_TYPES } from '@pagecraft/schema';
 import { can } from '@pagecraft/permissions';
 import { normalizeBlockOrder } from '@pagecraft/document-engine';
@@ -27,8 +27,11 @@ import {
   runPagecraftAssistantTurn,
   transcribeSpeechWithGroq,
   AiUpstreamError,
-} from '../services/ai';
-import { getPlanEntitlements, ProviderNotConfiguredError } from '../services/entitlements';
+} from '../services/ai.js';
+import { generateAiPortfolioDraftFromPrompt } from '../services/resumeAi.js';
+import { ProfessionalProfile } from '../models/ProfessionalProfile.js';
+import { AiPortfolioGenerateValidator } from '@pagecraft/validation';
+import { getPlanEntitlements, ProviderNotConfiguredError } from '../services/entitlements.js';
 import type { BlockType, OfficialBlockType } from '@pagecraft/types';
 
 const BioAiSchema = z.object({
@@ -748,6 +751,44 @@ export function createAiRouter(jwtAccessSecret: string): Router {
         });
       } catch (err: any) {
         sendAiError(res, err, 'AI_CRITIQUE_ERROR');
+      }
+    }
+  );
+
+  // POST /api/v1/ai/portfolios/generate-draft — Generate canonical portfolio draft from prompt + verified Profile
+  router.post(
+    '/portfolios/generate-draft',
+    aiRateLimiter,
+    validateBody(AiPortfolioGenerateValidator),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const quota = await enforceAiQuota(req.user!.id);
+        if (!quota.allowed) {
+          res.status(402).json({
+            success: false,
+            error: {
+              code: 'AI_QUOTA_EXCEEDED',
+              message: `Monthly AI quota reached (${quota.used}/${quota.limit}).`,
+            },
+          });
+          return;
+        }
+
+        const profile = req.body.useProfile ? await ProfessionalProfile.findOne({ userId: req.user!.id }) : null;
+        const draft = await generateAiPortfolioDraftFromPrompt({
+          prompt: req.body.prompt,
+          preferredMode: req.body.preferredMode,
+          profile,
+        });
+        await User.findByIdAndUpdate(req.user!.id, { $inc: { aiRequestsThisMonth: 1 } });
+
+        res.status(200).json({
+          success: true,
+          data: draft,
+          meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
+        });
+      } catch (err: any) {
+        sendAiError(res, err, 'AI_PORTFOLIO_DRAFT_ERROR');
       }
     }
   );

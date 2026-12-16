@@ -1,12 +1,13 @@
 import PDFDocument from 'pdfkit';
 import type { BlockSchema, PortfolioDocument } from '@pagecraft/types';
+import { verifyGeneratedPdfBuffer } from './pdfValidator.js';
 
 /**
  * Generates a single-column, selectable-text ATS-compatible PDF directly from the
  * canonical PortfolioDocument using PDFKit (no screenshots or image-flattened text).
  */
 export async function generateAtsPdfBuffer(portfolio: PortfolioDocument): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
+  const buffer = await new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
       margin: 48,
@@ -158,4 +159,19 @@ export async function generateAtsPdfBuffer(portfolio: PortfolioDocument): Promis
 
     doc.end();
   });
+
+  const heroBlock = portfolio.pages
+    ?.flatMap((p) => p.blocks || [])
+    .find((b: any) => (b.type === 'hero' || b.type === 'header') && !b.hidden) as any;
+
+  const expectedTerms = [
+    heroBlock?.content?.fullName,
+    heroBlock?.content?.headline,
+  ].filter((t): t is string => typeof t === 'string' && t.trim().length >= 3);
+
+  await verifyGeneratedPdfBuffer(buffer, {
+    minBytes: 700,
+    expectedTerms: expectedTerms.length > 0 ? expectedTerms : [],
+  });
+  return buffer;
 }

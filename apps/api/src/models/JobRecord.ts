@@ -4,9 +4,17 @@ export interface IJobRecordDocument extends Document {
   userId: Types.ObjectId;
   workspaceId?: Types.ObjectId;
   portfolioId?: Types.ObjectId;
-  queueName: 'pdf-ats-generation' | 'image-asset-optimization' | 'analytics-rollup';
+  resumeId?: Types.ObjectId;
+  queueName:
+    | 'pdf-ats-generation'
+    | 'resume-pdf-export'
+    | 'resume-import-ocr'
+    | 'image-asset-optimization'
+    | 'analytics-rollup';
   bullJobId?: string;
   status: 'queued' | 'processing' | 'completed' | 'failed';
+  attempts?: number;
+  maxAttempts?: number;
   result?: Record<string, any>;
   errorMessage?: string;
   createdAt: Date;
@@ -15,12 +23,19 @@ export interface IJobRecordDocument extends Document {
 
 const JobRecordSchema = new Schema<IJobRecordDocument>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    workspaceId: { type: Schema.Types.ObjectId, ref: 'Workspace', index: true },
-    portfolioId: { type: Schema.Types.ObjectId, ref: 'Portfolio', index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    workspaceId: { type: Schema.Types.ObjectId, ref: 'Workspace' },
+    portfolioId: { type: Schema.Types.ObjectId, ref: 'Portfolio' },
+    resumeId: { type: Schema.Types.ObjectId, ref: 'Resume' },
     queueName: {
       type: String,
-      enum: ['pdf-ats-generation', 'image-asset-optimization', 'analytics-rollup'],
+      enum: [
+        'pdf-ats-generation',
+        'resume-pdf-export',
+        'resume-import-ocr',
+        'image-asset-optimization',
+        'analytics-rollup',
+      ],
       required: true,
     },
     bullJobId: { type: String, trim: true },
@@ -28,8 +43,9 @@ const JobRecordSchema = new Schema<IJobRecordDocument>(
       type: String,
       enum: ['queued', 'processing', 'completed', 'failed'],
       default: 'queued',
-      index: true,
     },
+    attempts: { type: Number, default: 0, min: 0 },
+    maxAttempts: { type: Number, default: 3, min: 1 },
     result: { type: Schema.Types.Mixed },
     errorMessage: { type: String, trim: true },
   },
@@ -37,6 +53,7 @@ const JobRecordSchema = new Schema<IJobRecordDocument>(
 );
 
 JobRecordSchema.index({ userId: 1, createdAt: -1 });
+JobRecordSchema.index({ status: 1, updatedAt: -1 });
 
 export const JobRecord: Model<IJobRecordDocument> =
   (mongoose.models.JobRecord as Model<IJobRecordDocument>) ||

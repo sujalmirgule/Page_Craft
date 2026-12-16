@@ -24,6 +24,10 @@ export interface User {
   oauthProviders?: OAuthProviders;
   razorpayCustomerId?: string;
   subscriptionExpiresAt?: string;
+  onboardingCompleted?: boolean;
+  onboardingDismissed?: boolean;
+  onboardingStep?: number;
+  preferredLanguage?: 'auto' | 'en' | 'hi' | 'hinglish';
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -106,7 +110,128 @@ export type OfficialBlockType =
   | 'achievements'
   | 'rich-text';
 
-export type BlockType = OfficialBlockType | 'header';
+export type BlockType = OfficialBlockType | 'header' | 'resume-integration';
+
+export type ResumeIntegrationMode = 'download' | 'online' | 'embedded';
+
+export interface ResumeIntegrationContent {
+  title: string;
+  mode: ResumeIntegrationMode;
+  resumeId?: string;
+  shareSlug?: string;
+  buttonLabel?: string;
+  description?: string;
+  showPageNavigation?: boolean;
+  allowFullScreen?: boolean;
+  allowDownloadInEmbed?: boolean;
+  accentColor?: string;
+}
+
+export interface ResumeIntegrationBlock extends BaseBlock {
+  type: 'resume-integration';
+  content: ResumeIntegrationContent;
+}
+
+export type FreeformElementType =
+  | 'heading'
+  | 'subheading'
+  | 'rich-text'
+  | 'paragraph'
+  | 'image'
+  | 'image-gallery'
+  | 'video-embed'
+  | 'button'
+  | 'link'
+  | 'icon'
+  | 'divider'
+  | 'spacer'
+  | 'container'
+  | 'grid'
+  | 'flex-layout'
+  | 'card'
+  | 'badge'
+  | 'social-links'
+  | 'custom-section'
+  | 'pagecraft-block';
+
+export interface FreeformStyleProperties {
+  backgroundColor?: string;
+  textColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  borderRadius?: string;
+  padding?: string;
+  margin?: string;
+  fontSize?: string;
+  fontWeight?: string;
+  textAlign?: 'left' | 'center' | 'right';
+  gap?: string;
+  flexDirection?: 'row' | 'column';
+  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch';
+  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between';
+  columns?: number;
+  width?: string;
+  height?: string;
+  shadow?: 'none' | 'sm' | 'md' | 'lg';
+}
+
+export interface FreeformElement {
+  id: string;
+  type: FreeformElementType;
+  label?: string;
+  parentId?: string | null;
+  groupId?: string | null;
+  order: number;
+  layoutMode: 'flow' | 'grid' | 'flex' | 'free';
+  position?: {
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+    zIndex?: number;
+  };
+  styles: FreeformStyleProperties;
+  responsive?: {
+    desktop?: Partial<FreeformStyleProperties>;
+    tablet?: Partial<FreeformStyleProperties>;
+    mobile?: Partial<FreeformStyleProperties>;
+  };
+  visibility?: BlockVisibilityConfig;
+  locked?: boolean;
+  content: Record<string, any>;
+  sourceComponentId?: string;
+}
+
+export interface CustomComponentDefinition {
+  id: string;
+  ownerId: string;
+  name: string;
+  description?: string;
+  category: string;
+  schemaVersion: number;
+  favorite?: boolean;
+  elements: FreeformElement[];
+  defaultStyles?: FreeformStyleProperties;
+  responsive?: Record<string, any>;
+  previewSummary?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumeShareDocument {
+  id: string;
+  userId: string;
+  resumeId: string;
+  publicSlug: string;
+  title: string;
+  allowedModes: ResumeIntegrationMode[];
+  redactionSettings: ResumeShowcaseRedaction;
+  isActive: boolean;
+  consentAcceptedAt?: string;
+  revokedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type BreakpointKey = 'desktop' | 'tablet' | 'mobile';
 
@@ -137,6 +262,16 @@ export interface BlockVisibilityConfig {
   mobile?: boolean;
 }
 
+export interface ElementStyleOverride {
+  color?: string;
+  fontSize?: 'xs' | 'sm' | 'base' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
+  fontWeight?: 'normal' | 'medium' | 'semibold' | 'bold';
+  textAlign?: 'left' | 'center' | 'right';
+  marginTop?: number;
+  marginBottom?: number;
+  hidden?: boolean;
+}
+
 export interface BaseBlock {
   id: string;
   type: BlockType;
@@ -146,6 +281,7 @@ export interface BaseBlock {
   styles?: BlockStyles;
   responsive?: BlockResponsiveConfig;
   visibility?: BlockVisibilityConfig;
+  elementStyles?: Record<string, ElementStyleOverride>;
 }
 
 export interface HeroContent {
@@ -379,7 +515,8 @@ export type BlockSchema =
   | SocialLinksBlock
   | ImageGalleryBlock
   | AchievementsBlock
-  | RichTextBlock;
+  | RichTextBlock
+  | ResumeIntegrationBlock;
 
 export interface PageSchema {
   id: string;
@@ -388,7 +525,9 @@ export interface PageSchema {
   isHomePage: boolean;
   isVisible: boolean;
   seoDescription?: string;
+  editorMode?: 'blocks' | 'hybrid' | 'freeform';
   blocks: BlockSchema[];
+  freeformElements?: FreeformElement[];
 }
 
 export interface PortfolioDocument {
@@ -398,6 +537,7 @@ export interface PortfolioDocument {
   workspaceId: string;
   slug: string;
   title: string;
+  editorMode?: 'blocks' | 'hybrid' | 'freeform';
   isPublished: boolean;
   publishedAt?: string;
   customDomain?: CustomDomainConfig;
@@ -405,6 +545,7 @@ export interface PortfolioDocument {
   seo: SeoConfig;
   theme: ThemeConfig;
   navigation: NavigationConfig;
+  localComponents?: CustomComponentDefinition[];
   pages: PageSchema[];
   createdAt: string;
   updatedAt: string;
@@ -488,4 +629,393 @@ export interface ApiResponse<T = any> {
     timestamp: string;
     version: string;
   };
+}
+
+// ------------------------------------------
+// Professional Profile & Onboarding Domain
+// ------------------------------------------
+
+export type ProfileProvenance =
+  | 'manual'
+  | 'onboarding'
+  | 'import_pdf'
+  | 'import_docx'
+  | 'import_ocr'
+  | 'ai_assisted'
+  | 'portfolio_sync'
+  | 'resume_sync';
+
+export interface ProfilePersonalInfo {
+  fullName: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  website?: string;
+  avatarUrl?: string;
+}
+
+export interface ProfileWorkExperience {
+  id: string;
+  role: string;
+  company: string;
+  location?: string;
+  startDate: string;
+  endDate?: string;
+  current?: boolean;
+  summary?: string;
+  bullets: string[];
+  order: number;
+  provenance: ProfileProvenance;
+  sourceFileId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProfileEducation {
+  id: string;
+  degree: string;
+  institution: string;
+  fieldOfStudy?: string;
+  startDate?: string;
+  endDate?: string;
+  gpa?: string;
+  description?: string;
+  order: number;
+  provenance: ProfileProvenance;
+  sourceFileId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProfileSkill {
+  id: string;
+  name: string;
+  category?: string;
+  level?: 'beginner' | 'intermediate' | 'advanced' | 'expert';
+  order: number;
+  provenance: ProfileProvenance;
+}
+
+export interface ProfileProject {
+  id: string;
+  name: string;
+  role?: string;
+  description: string;
+  technologies: string[];
+  liveUrl?: string;
+  repoUrl?: string;
+  startDate?: string;
+  endDate?: string;
+  highlights: string[];
+  order: number;
+  provenance: ProfileProvenance;
+  sourceFileId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProfileCertification {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate?: string;
+  expiryDate?: string;
+  credentialUrl?: string;
+  order: number;
+  provenance: ProfileProvenance;
+}
+
+export interface ProfileAchievement {
+  id: string;
+  title: string;
+  issuer?: string;
+  date?: string;
+  description?: string;
+  order: number;
+  provenance: ProfileProvenance;
+}
+
+export interface ProfileLanguage {
+  id: string;
+  name: string;
+  proficiency: 'native' | 'fluent' | 'professional' | 'conversational' | 'basic';
+  order: number;
+}
+
+export interface ProfileSocialLink {
+  id: string;
+  platform: string;
+  url: string;
+  label?: string;
+  order: number;
+}
+
+export interface ProfileImportedSource {
+  id: string;
+  fileName: string;
+  fileType: 'pdf' | 'docx';
+  extractionMethod: 'digital_pdf' | 'scanned_ocr' | 'docx' | 'ai_assisted';
+  importedAt: string;
+  status: 'pending_review' | 'applied' | 'discarded';
+  extractedFieldsCount: number;
+}
+
+export interface ProfileFieldProvenance {
+  source: ProfileProvenance;
+  updatedAt: string;
+}
+
+export interface ProfessionalProfileDocument {
+  id: string;
+  userId: string;
+  personalInfo: ProfilePersonalInfo;
+  headline: string;
+  summary: string;
+  workExperience: ProfileWorkExperience[];
+  education: ProfileEducation[];
+  skills: ProfileSkill[];
+  projects: ProfileProject[];
+  certifications: ProfileCertification[];
+  achievements: ProfileAchievement[];
+  languages: ProfileLanguage[];
+  socialLinks: ProfileSocialLink[];
+  contactInfo: {
+    email?: string;
+    phone?: string;
+    location?: string;
+    website?: string;
+    availability?: string;
+  };
+  importedSources: ProfileImportedSource[];
+  fieldProvenance: Record<string, ProfileFieldProvenance>;
+  completenessScore: number;
+  missingRecommendedFields: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ------------------------------------------
+// Dedicated Resume Builder Domain (Separate from Portfolio)
+// ------------------------------------------
+
+export type ResumeTemplateCategory = 'creative' | 'basic' | 'modern' | 'executive';
+
+export type ResumeSectionType =
+  | 'summary'
+  | 'experience'
+  | 'education'
+  | 'skills'
+  | 'projects'
+  | 'certifications'
+  | 'achievements'
+  | 'languages'
+  | 'publications'
+  | 'volunteer'
+  | 'custom';
+
+export interface ResumeSectionConfig {
+  id: string;
+  type: ResumeSectionType;
+  title: string;
+  visible: boolean;
+  order: number;
+  customContent?: string;
+}
+
+export interface ResumeStyleConfig {
+  templateId: string;
+  accentColor: string;
+  fontFamily: 'Inter' | 'Georgia' | 'Merriweather' | 'IBM Plex Sans' | 'Roboto Slab';
+  fontSize: 'compact' | 'standard' | 'comfortable';
+  lineHeight: 'tight' | 'normal' | 'relaxed';
+  layoutMode: 'single-column' | 'two-column';
+  showPhoto: boolean;
+  pageSize: 'A4' | 'Letter';
+  marginMm?: number;
+  sectionGapPx?: number;
+  paragraphGapPx?: number;
+  showPageNumbers?: boolean;
+  textAlignment?: 'left' | 'justify';
+}
+
+export interface ResumeContentData {
+  personalInfo: {
+    fullName: string;
+    headline: string;
+    email?: string;
+    phone?: string;
+    location?: string;
+    website?: string;
+    avatarUrl?: string;
+    socialLinks: Array<{ platform: string; url: string }>;
+  };
+  summary: string;
+  experience: Array<{
+    id: string;
+    sourceEntryId?: string;
+    role: string;
+    company: string;
+    location?: string;
+    startDate: string;
+    endDate?: string;
+    current?: boolean;
+    bullets: string[];
+  }>;
+  education: Array<{
+    id: string;
+    sourceEntryId?: string;
+    degree: string;
+    institution: string;
+    fieldOfStudy?: string;
+    startDate?: string;
+    endDate?: string;
+    gpa?: string;
+    description?: string;
+  }>;
+  skills: Array<{
+    id: string;
+    sourceEntryId?: string;
+    name: string;
+    category?: string;
+    level?: string;
+  }>;
+  projects: Array<{
+    id: string;
+    sourceEntryId?: string;
+    name: string;
+    role?: string;
+    description: string;
+    technologies: string[];
+    liveUrl?: string;
+    repoUrl?: string;
+    highlights: string[];
+  }>;
+  certifications: Array<{
+    id: string;
+    sourceEntryId?: string;
+    name: string;
+    issuer: string;
+    issueDate?: string;
+    credentialUrl?: string;
+  }>;
+  achievements: Array<{
+    id: string;
+    sourceEntryId?: string;
+    title: string;
+    issuer?: string;
+    date?: string;
+    description?: string;
+  }>;
+  languages: Array<{
+    id: string;
+    sourceEntryId?: string;
+    name: string;
+    proficiency: string;
+  }>;
+  publications?: Array<{
+    id: string;
+    title: string;
+    venue?: string;
+    date?: string;
+    url?: string;
+    summary?: string;
+  }>;
+  volunteerExperience?: Array<{
+    id: string;
+    role: string;
+    organization: string;
+    startDate?: string;
+    endDate?: string;
+    description?: string;
+  }>;
+  customSections?: Array<{
+    id: string;
+    title: string;
+    items: Array<{ id: string; heading?: string; body: string }>;
+  }>;
+}
+
+export interface ResumeSyncMetadata {
+  linkedToProfile: boolean;
+  lastSyncedAt?: string;
+  customizedFields: string[];
+  pendingConflicts: SyncConflict[];
+}
+
+export interface ResumeDocument {
+  id: string;
+  userId: string;
+  title: string;
+  targetRole?: string;
+  templateId: string;
+  style: ResumeStyleConfig;
+  sectionOrder: ResumeSectionConfig[];
+  content: ResumeContentData;
+  isPrivate: boolean;
+  syncStatus: ResumeSyncMetadata;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumeTemplateDefinition {
+  id: string;
+  name: string;
+  category: ResumeTemplateCategory;
+  styleTags: string[];
+  description: string;
+  atsFriendly: boolean;
+  layoutMode: 'single-column' | 'two-column';
+  defaultStyle: ResumeStyleConfig;
+  previewSample: ResumeContentData;
+}
+
+// ------------------------------------------
+// Reversible Cross-Entity Sync & Resume Import
+// ------------------------------------------
+
+export type SyncDirection =
+  | 'profile_to_resume'
+  | 'profile_to_portfolio'
+  | 'resume_to_profile'
+  | 'portfolio_to_profile';
+
+export interface SyncConflict {
+  fieldPath: string;
+  label: string;
+  sourceValue: unknown;
+  targetValue: unknown;
+  resolution?: 'keep_target' | 'overwrite_with_source';
+}
+
+export interface ResumeImportExtraction {
+  importId: string;
+  fileName: string;
+  fileType: 'pdf' | 'docx';
+  extractionMethod: 'digital_pdf' | 'scanned_ocr' | 'docx';
+  pageCount: number;
+  warnings: string[];
+  extractedTextPreview: string;
+  confidenceBySection: Record<string, 'high' | 'medium' | 'low' | 'empty'>;
+  extractedData: {
+    personalInfo: ProfilePersonalInfo;
+    headline: string;
+    summary: string;
+    workExperience: Array<Omit<ProfileWorkExperience, 'id' | 'order' | 'provenance' | 'createdAt' | 'updatedAt'>>;
+    education: Array<Omit<ProfileEducation, 'id' | 'order' | 'provenance' | 'createdAt' | 'updatedAt'>>;
+    skills: Array<{ name: string; category?: string }>;
+    projects: Array<Omit<ProfileProject, 'id' | 'order' | 'provenance' | 'createdAt' | 'updatedAt'>>;
+    certifications: Array<{ name: string; issuer: string; issueDate?: string; credentialUrl?: string }>;
+    achievements: Array<{ title: string; issuer?: string; date?: string; description?: string }>;
+    languages: Array<{ name: string; proficiency?: string }>;
+    socialLinks: Array<{ platform: string; url: string }>;
+  };
+}
+
+export type ShowcaseEntryType = 'portfolio' | 'resume';
+
+export interface ResumeShowcaseRedaction {
+  hideEmail: boolean;
+  hidePhone: boolean;
+  hideLocation: boolean;
+  hideWebsite: boolean;
 }

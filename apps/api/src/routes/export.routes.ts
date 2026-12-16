@@ -1,11 +1,11 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { requirePortfolioAccess } from '../middleware/rbac';
-import { getPlanEntitlements } from '../services/entitlements';
-import { generateAtsPdfBuffer } from '../services/pdf';
-import { dispatchBackgroundJob, QUEUE_NAMES } from '../services/queue';
-import { JobRecord } from '../models/JobRecord';
-import type { IPortfolioDocument } from '../models/Portfolio';
+import { requirePortfolioAccess } from '../middleware/rbac.js';
+import { getPlanEntitlements } from '../services/entitlements.js';
+import { generateAtsPdfBuffer } from '../services/pdf.js';
+import { dispatchBackgroundJob, QUEUE_NAMES } from '../services/queue.js';
+import { JobRecord } from '../models/JobRecord.js';
+import type { IPortfolioDocument } from '../models/Portfolio.js';
 import type { PortfolioDocument } from '@pagecraft/types';
 
 function toPlain(p: IPortfolioDocument): PortfolioDocument {

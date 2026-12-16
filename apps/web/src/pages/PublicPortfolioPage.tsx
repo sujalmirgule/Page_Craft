@@ -72,7 +72,7 @@ export const PublicPortfolioPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0A0D10] flex items-center justify-center text-slate-400 text-sm">
+      <div className="min-h-screen bg-[#FFF8E8] flex items-center justify-center text-[#4D4F40] text-sm font-medium">
         Loading published portfolio...
       </div>
     );
@@ -80,9 +80,9 @@ export const PublicPortfolioPage: React.FC = () => {
 
   if (error || !portfolio) {
     return (
-      <div className="min-h-screen bg-[#0A0D10] flex flex-col items-center justify-center p-6 text-center space-y-2">
-        <h1 className="text-xl font-bold text-white">Portfolio Not Published</h1>
-        <p className="text-xs text-slate-400">{error || 'This Pagecraft URL does not have an active published site.'}</p>
+      <div className="min-h-screen bg-[#FFF8E8] flex flex-col items-center justify-center p-6 text-center space-y-2">
+        <h1 className="font-editorial text-3xl text-[#191A16]">Portfolio Not Published</h1>
+        <p className="text-xs text-[#4D4F40]">{error || 'This Pagecraft URL does not have an active published site.'}</p>
       </div>
     );
   }

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { authenticate } from '../middleware/authenticate';
-import { Notification } from '../models/Notification';
+import { authenticate } from '../middleware/authenticate.js';
+import { Notification } from '../models/Notification.js';
 
 export function createNotificationsRouter(jwtAccessSecret: string): Router {
   const router = Router();

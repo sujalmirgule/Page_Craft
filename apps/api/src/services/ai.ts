@@ -1,11 +1,11 @@
 import crypto from 'node:crypto';
 import type { PortfolioDocument } from '@pagecraft/types';
-import { ProviderNotConfiguredError } from './entitlements';
+import { ProviderNotConfiguredError } from './entitlements.js';
 import type {
   ActionSafetyCategory,
   AssistantLanguage,
   IAssistantActionProposal,
-} from '../models/AiConversationSession';
+} from '../models/AiConversationSession.js';
 
 export type AiProviderKind = 'groq' | 'gemini';
 

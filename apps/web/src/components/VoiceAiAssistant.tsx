@@ -407,9 +407,9 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
     <>
       {/* Onboarding Prompt Pill (Dismissible, non-blocking) */}
       {onboardingBanner && !open && (
-        <div className="fixed bottom-20 right-4 z-40 max-w-xs rounded-2xl border border-emerald-500/40 bg-[#11161C] p-4 shadow-2xl space-y-2.5">
+        <div className="fixed bottom-20 right-4 z-40 max-w-xs rounded-3xl border border-[#777B52]/50 bg-[#FFFDF7] p-4 shadow-2xl space-y-2.5 text-[#191A16]">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
+            <div className="flex items-center gap-2 text-[#777B52] text-xs font-bold">
               <Sparkles className="w-4 h-4" />
               <span>Welcome to Pagecraft!</span>
             </div>
@@ -417,12 +417,12 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
               type="button"
               onClick={handleDismissOnboarding}
               aria-label="Dismiss welcome guide"
-              className="text-slate-400 hover:text-white"
+              className="text-[#4D4F40] hover:text-[#191A16]"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-xs text-[#4D4F40] leading-relaxed">
             Want a step-by-step walkthrough via voice or chat to create and publish your first portfolio?
           </p>
           <div className="flex gap-2">
@@ -435,14 +435,14 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                   'I am new to Pagecraft. Briefly introduce Pagecraft and guide me on my first step.'
                 );
               }}
-              className="flex-1 py-1.5 rounded-lg bg-emerald-500 text-[#0A0D10] text-xs font-semibold"
+              className="flex-1 py-1.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold"
             >
               Start Guided Tour
             </button>
             <button
               type="button"
               onClick={handleDismissOnboarding}
-              className="px-2.5 py-1.5 rounded-lg border border-[#242D38] text-xs text-slate-300"
+              className="px-3 py-1.5 rounded-full border border-[#E7E0D0] bg-[#FFF8E8] text-xs text-[#4D4F40]"
             >
               Dismiss
             </button>
@@ -455,7 +455,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Open Pagecraft Voice & AI Companion"
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#0A0D10] font-semibold text-xs shadow-2xl shadow-emerald-950/60 transition-transform active:scale-95"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#191A16] hover:bg-[#2E3028] text-[#F4D76B] border border-[#777B52]/40 font-semibold text-xs shadow-2xl transition-transform active:scale-95"
       >
         <Bot className="w-4 h-4" />
         <span>AI Voice Guide</span>
@@ -465,17 +465,17 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
       {open && (
         <aside
           aria-label="Pagecraft Voice AI Assistant"
-          className="fixed bottom-20 right-4 left-4 sm:left-auto sm:w-[400px] max-h-[78vh] z-50 rounded-2xl border border-[#1E2630] bg-[#0D1117] shadow-2xl flex flex-col overflow-hidden"
+          className="fixed bottom-20 right-4 left-4 sm:left-auto sm:w-[400px] max-h-[78vh] z-50 rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] text-[#191A16] shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="p-3.5 border-b border-[#1E2630] bg-[#11161C] flex items-center justify-between gap-2">
+          <div className="p-3.5 border-b border-[#E7E0D0] bg-[#FFF8E8] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4 text-emerald-400" />
+              <div className="w-8 h-8 rounded-xl bg-[#777B52]/15 border border-[#777B52]/30 flex items-center justify-center shrink-0">
+                <Bot className="w-4 h-4 text-[#777B52]" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-xs font-bold text-white truncate">Pagecraft AI Companion</h2>
-                <p className="text-[10px] font-mono text-emerald-400 capitalize">
+                <h2 className="text-xs font-bold text-[#191A16] truncate">Pagecraft AI Companion</h2>
+                <p className="text-[10px] font-mono text-[#777B52] capitalize">
                   State: {agentState} {providerConfigured === false ? '• Configure GROQ_API_KEY' : ''}
                 </p>
               </div>
@@ -486,7 +486,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                 aria-label="Assistant language preference"
                 value={languageHint}
                 onChange={(e) => setLanguageHint(e.target.value as LanguageHint)}
-                className="bg-[#0A0D10] border border-[#242D38] rounded-lg px-1.5 py-1 text-[10px] text-slate-200"
+                className="bg-[#FFFDF7] border border-[#E7E0D0] rounded-lg px-1.5 py-1 text-[10px] text-[#191A16]"
               >
                 <option value="auto">Auto (EN/HI)</option>
                 <option value="en">English</option>
@@ -500,7 +500,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                   if (!muted) stopAudioPlayback();
                 }}
                 title={muted ? 'Unmute speech playback' : 'Mute speech playback'}
-                className="p-1.5 rounded-lg border border-[#242D38] text-slate-300"
+                className="p-1.5 rounded-lg border border-[#E7E0D0] bg-[#FFFDF7] text-[#4D4F40]"
               >
                 {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
               </button>
@@ -508,7 +508,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close AI Companion"
-                className="p-1.5 rounded-lg border border-[#242D38] text-slate-300"
+                className="p-1.5 rounded-lg border border-[#E7E0D0] bg-[#FFFDF7] text-[#4D4F40]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -516,11 +516,11 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
           </div>
 
           {/* Conversation Messages */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs bg-[#FFFDF7]">
             {messages.length === 0 && (
-              <div className="p-3.5 rounded-xl border border-[#1E2630] bg-[#11161C] text-slate-300 space-y-2">
-                <p className="font-semibold text-white">Ask in English, Hindi, or Hinglish</p>
-                <p className="text-[11px] text-slate-400">
+              <div className="p-3.5 rounded-2xl border border-[#E7E0D0] bg-[#FFF8E8] text-[#191A16] space-y-2">
+                <p className="font-semibold">Ask in English, Hindi, or Hinglish</p>
+                <p className="text-[11px] text-[#4D4F40]">
                   Use your microphone or type below to learn Pagecraft, add blocks, fix errors, or navigate studio tools.
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -533,7 +533,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                       key={prompt}
                       type="button"
                       onClick={() => sendMessageToAssistant(prompt)}
-                      className="text-left px-2.5 py-1 rounded-lg bg-[#0A0D10] border border-[#242D38] hover:border-emerald-500/40 text-[11px] text-slate-300"
+                      className="text-left px-2.5 py-1.5 rounded-xl bg-[#FFFDF7] border border-[#E7E0D0] hover:border-[#777B52] text-[11px] text-[#191A16]"
                     >
                       {prompt}
                     </button>
@@ -548,28 +548,28 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                 className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[88%] rounded-xl px-3 py-2 leading-relaxed ${
+                  className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-emerald-500/20 border border-emerald-500/35 text-emerald-50'
-                      : 'bg-[#11161C] border border-[#1E2630] text-slate-200'
+                      ? 'bg-[#F4D76B]/35 border border-[#F4D76B] text-[#191A16]'
+                      : 'bg-[#F5EFE0] border border-[#E7E0D0] text-[#191A16]'
                   }`}
                 >
                   {msg.content}
                 </div>
 
                 {msg.actionProposal && (
-                  <div className="mt-1.5 max-w-[88%] rounded-xl border border-violet-500/35 bg-violet-950/20 p-2.5 space-y-1.5 text-[11px]">
-                    <p className="font-semibold text-violet-200">{msg.actionProposal.label}</p>
-                    <p className="text-slate-300">{msg.actionProposal.description}</p>
+                  <div className="mt-1.5 max-w-[88%] rounded-2xl border border-[#777B52]/40 bg-[#FFF8E8] p-2.5 space-y-1.5 text-[11px]">
+                    <p className="font-semibold text-[#191A16]">{msg.actionProposal.label}</p>
+                    <p className="text-[#4D4F40]">{msg.actionProposal.description}</p>
                     {msg.actionProposal.confirmed ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                      <span className="inline-flex items-center gap-1 text-[#777B52] font-semibold">
                         <CheckCircle2 className="w-3 h-3" /> Completed
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => handleConfirmAction(msg.actionProposal!)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 text-[#0A0D10] font-semibold"
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F4D76B] text-[#191A16] font-semibold"
                       >
                         <span>
                           {msg.actionProposal.category === 'navigation'
@@ -585,13 +585,13 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
             ))}
 
             {agentState === 'listening' && (
-              <div className="p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/25 flex items-center justify-between text-emerald-300">
-                <span className="flex items-center gap-2 font-medium">
+              <div className="p-2.5 rounded-xl border border-[#777B52] bg-[#FFF8E8] flex items-center justify-between text-[#777B52]">
+                <span className="flex items-center gap-2 font-semibold">
                   <Mic className="w-3.5 h-3.5 animate-pulse" /> Listening... Speak now
                 </span>
-                <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div className="w-16 h-1.5 bg-[#E7E0D0] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-emerald-400 transition-all duration-75"
+                    className="h-full bg-[#777B52] transition-all duration-75"
                     style={{ width: `${Math.round(micLevel * 100)}%` }}
                   />
                 </div>
@@ -599,28 +599,28 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
             )}
 
             {(agentState === 'transcribing' || agentState === 'thinking') && (
-              <div className="flex items-center gap-2 text-slate-400">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+              <div className="flex items-center gap-2 text-[#4D4F40]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#777B52]" />
                 <span>{agentState === 'transcribing' ? 'Transcribing audio...' : 'Thinking...'}</span>
               </div>
             )}
 
             {statusError && (
-              <div role="alert" className="p-2.5 rounded-xl border border-rose-500/40 bg-rose-950/30 text-rose-200 flex items-start gap-2">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-400" />
+              <div role="alert" className="p-2.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-600" />
                 <span>{statusError}</span>
               </div>
             )}
           </div>
 
           {/* Voice + Text Controls */}
-          <div className="p-3 border-t border-[#1E2630] bg-[#11161C] space-y-2">
+          <div className="p-3 border-t border-[#E7E0D0] bg-[#FFF8E8] space-y-2">
             <div className="flex items-center gap-1.5">
               {agentState === 'listening' ? (
                 <button
                   type="button"
                   onClick={handleStopVoice}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500 text-white text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-600 text-white text-xs font-semibold"
                 >
                   <MicOff className="w-3.5 h-3.5" /> Stop Mic
                 </button>
@@ -628,7 +628,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                 <button
                   type="button"
                   onClick={startVoiceCapture}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#777B52] text-[#FFF8E8] text-xs font-semibold"
                 >
                   <Mic className="w-3.5 h-3.5" /> Speak
                 </button>
@@ -638,7 +638,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                 <button
                   type="button"
                   onClick={handleInterrupt}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-medium"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#F4D76B] text-[#191A16] text-xs font-semibold"
                 >
                   <Square className="w-3 h-3" /> Interrupt
                 </button>
@@ -649,7 +649,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                   type="button"
                   onClick={() => speakResponse(lastSpokenText, languageHint)}
                   title="Repeat last spoken response"
-                  className="p-1.5 rounded-lg border border-[#242D38] text-slate-300"
+                  className="p-1.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-[#4D4F40]"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -664,7 +664,7 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                     setStatusError(null);
                   }}
                   title="Clear session messages"
-                  className="ml-auto p-1.5 rounded-lg border border-[#242D38] text-slate-400 hover:text-rose-300"
+                  className="ml-auto p-1.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-[#4D4F40] hover:text-rose-700"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -683,13 +683,13 @@ export const VoiceAiAssistant: React.FC<{ portfolioId?: string }> = ({ portfolio
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
                 placeholder="Type or edit transcription..."
-                className="flex-1 rounded-xl border border-[#242D38] bg-[#0A0D10] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                className="flex-1 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] px-3.5 py-2 text-xs text-[#191A16] placeholder:text-[#7D7F6E] focus:border-[#777B52] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!textInput.trim() || agentState === 'thinking'}
                 aria-label="Send message"
-                className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-[#0A0D10] font-semibold"
+                className="px-3.5 py-2 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] disabled:opacity-40 text-[#191A16] font-semibold"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>

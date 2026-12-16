@@ -25,6 +25,8 @@ export interface IPortfolioDocument extends Document {
   theme: ThemeConfig;
   navigation: NavigationConfig;
   pages: PageSchema[];
+  editorMode?: 'blocks' | 'hybrid' | 'freeform';
+  localComponents?: any[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -63,6 +65,7 @@ const BlockSubSchema = new Schema(
         'image-gallery',
         'achievements',
         'rich-text',
+        'resume-integration',
       ],
       required: [true, 'Block type is required'],
     },
@@ -88,6 +91,9 @@ const BlockSubSchema = new Schema(
     visibility: {
       type: Schema.Types.Mixed,
     },
+    elementStyles: {
+      type: Schema.Types.Mixed,
+    },
     content: {
       type: Schema.Types.Mixed,
       required: [true, 'Block content payload is required'],
@@ -104,6 +110,7 @@ const BlockSubSchema = new Schema(
           if (this.styles !== undefined) blockObj.styles = this.styles;
           if (this.responsive !== undefined) blockObj.responsive = this.responsive;
           if (this.visibility !== undefined) blockObj.visibility = this.visibility;
+          if (this.elementStyles !== undefined) blockObj.elementStyles = this.elementStyles;
           const result = BlockSchemaValidator.safeParse(blockObj);
           return result.success;
         },
@@ -150,6 +157,15 @@ const PageSubSchema = new Schema(
       type: [BlockSubSchema],
       default: [],
     },
+    editorMode: {
+      type: String,
+      enum: ['blocks', 'hybrid', 'freeform'],
+      default: 'blocks',
+    },
+    freeformElements: {
+      type: [Schema.Types.Mixed] as any,
+      default: [],
+    },
   },
   { _id: false }
 );
@@ -169,13 +185,11 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'Portfolio ownerId is required'],
-      index: true,
     },
     workspaceId: {
       type: Schema.Types.ObjectId,
       ref: 'Workspace',
       required: [true, 'Portfolio workspaceId is required'],
-      index: true,
     },
     slug: {
       type: String,
@@ -184,7 +198,6 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
       lowercase: true,
       trim: true,
       match: [/^[a-z0-9-]+$/, 'Slug must only contain lowercase alphanumeric characters and hyphens'],
-      index: true,
     },
     title: {
       type: String,
@@ -205,8 +218,6 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
         type: String,
         lowercase: true,
         trim: true,
-        sparse: true,
-        unique: true,
       },
       verified: {
         type: Boolean,
@@ -255,6 +266,15 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
     },
     pages: {
       type: [PageSubSchema],
+      default: [],
+    },
+    editorMode: {
+      type: String,
+      enum: ['blocks', 'hybrid', 'freeform'],
+      default: 'blocks',
+    },
+    localComponents: {
+      type: [Schema.Types.Mixed] as any,
       default: [],
     },
   },

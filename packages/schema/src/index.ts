@@ -18,8 +18,10 @@ import type {
   SocialLinksBlock,
   ImageGalleryBlock,
   AchievementsBlock,
-  RichTextBlock
+  RichTextBlock,
+  ResumeIntegrationBlock
 } from '@pagecraft/types';
+import { createDefaultResumeIntegrationBlock } from './freeform.js';
 
 export const CURRENT_SCHEMA_VERSION = 1;
 
@@ -392,6 +394,7 @@ const BLOCK_FACTORY_MAP: Record<BlockType, (id: string) => BlockSchema> = {
   'image-gallery': createDefaultImageGalleryBlock,
   achievements: createDefaultAchievementsBlock,
   'rich-text': createDefaultRichTextBlock,
+  'resume-integration': createDefaultResumeIntegrationBlock,
 };
 
 export function createDefaultBlock(type: BlockType, id: string, order?: number): BlockSchema {
@@ -449,3 +452,7 @@ export function createStarterPortfolio(ownerId: string, workspaceId: string, slu
     updatedAt: new Date().toISOString()
   };
 }
+
+export * from './templates.js';
+export * from './resumeTemplates.js';
+export * from './freeform.js';

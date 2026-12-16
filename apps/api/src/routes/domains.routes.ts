@@ -1,21 +1,21 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { validateBody } from '../middleware/validate';
-import { DomainRecord } from '../models/DomainRecord';
-import { Portfolio } from '../models/Portfolio';
-import { PublishedSite } from '../models/PublishedSite';
-import { Workspace } from '../models/Workspace';
+import { authenticate } from '../middleware/authenticate.js';
+import { validateBody } from '../middleware/validate.js';
+import { DomainRecord } from '../models/DomainRecord.js';
+import { Portfolio } from '../models/Portfolio.js';
+import { PublishedSite } from '../models/PublishedSite.js';
+import { Workspace } from '../models/Workspace.js';
 import { can } from '@pagecraft/permissions';
-import { getPlanEntitlements } from '../services/entitlements';
+import { getPlanEntitlements } from '../services/entitlements.js';
 import {
   normalizeCustomDomain,
   isValidCustomDomain,
   generateDomainVerificationToken,
   verifyCustomDomainDns,
-} from '../services/domains';
-import { createUserNotification } from '../services/notifications';
+} from '../services/domains.js';
+import { createUserNotification } from '../services/notifications.js';
 
 const RegisterDomainSchema = z.object({
   portfolioId: z.string().min(1),

@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express';
-import { Workspace } from '../models/Workspace';
-import { User } from '../models/User';
-import { authenticate } from '../middleware/authenticate';
-import { requireWorkspaceMember } from '../middleware/rbac';
-import { inviteRateLimiter } from '../auth/rate-limiter';
+import { Workspace } from '../models/Workspace.js';
+import { User } from '../models/User.js';
+import { authenticate } from '../middleware/authenticate.js';
+import { requireWorkspaceMember } from '../middleware/rbac.js';
+import { inviteRateLimiter } from '../auth/rate-limiter.js';
 import type { ApiResponse, WorkspaceRole } from '@pagecraft/types';
 import mongoose from 'mongoose';
 

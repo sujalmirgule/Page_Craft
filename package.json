@@ -8,6 +8,7 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "dev:web": "npm --workspace=@pagecraft/web run dev",
     "dev:api": "npm --workspace=@pagecraft/api run dev",
     "dev:worker": "npm --workspace=@pagecraft/worker run dev",
@@ -15,6 +16,7 @@
     "dev:explorer": "npm --workspace=@pagecraft/explorer run dev",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "seed:marketplace": "npm --workspace=@pagecraft/api run seed:marketplace",
     "test": "npx tsx scripts/verify-monorepo.mjs",
     "test:phase2": "npx tsx scripts/verify-phase2-database.mjs",
     "test:phase3": "npx tsx scripts/verify-phase3-auth.mjs",

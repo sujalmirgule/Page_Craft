@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '../auth/jwt';
-import { User, IUserDocument } from '../models/User';
+import mongoose from 'mongoose';
+import { verifyAccessToken } from '../auth/jwt.js';
+import { User, IUserDocument } from '../models/User.js';
 import type { ApiResponse, UserRole, PlanTier } from '@pagecraft/types';
 
 export interface AuthenticatedUser {
@@ -59,7 +60,21 @@ export function authenticate(jwtSecret = process.env.JWT_ACCESS_SECRET || 'dev_j
       // 3. Verify Token
       const payload = verifyAccessToken(token, jwtSecret);
 
-      // 4. Resolve User from Database
+      // 4. Fail fast with 503 when MongoDB is disconnected (skip only if User.findById is stubbed in pure unit tests)
+      const isStubbedUserLookup = Object.prototype.hasOwnProperty.call(User, 'findById');
+      if (!isStubbedUserLookup && mongoose.connection.readyState !== 1) {
+        res.status(503).json({
+          success: false,
+          error: {
+            code: 'DATABASE_UNAVAILABLE',
+            message: 'Database connection is unavailable. Please retry once MongoDB is reachable.',
+          },
+          meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
+        });
+        return;
+      }
+
+      // 5. Resolve User from Database
       const user = await User.findById(payload.userId);
       if (!user || !user.isActive) {
         const response: ApiResponse = {

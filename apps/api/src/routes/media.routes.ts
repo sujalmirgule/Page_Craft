@@ -1,14 +1,14 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/authenticate';
-import { validateBody } from '../middleware/validate';
-import { Asset } from '../models/Asset';
-import { Workspace } from '../models/Workspace';
-import { JobRecord } from '../models/JobRecord';
-import { signCloudinaryUploadParams, destroyCloudinaryAsset } from '../services/cloudinary';
-import { ProviderNotConfiguredError } from '../services/entitlements';
-import { dispatchBackgroundJob, QUEUE_NAMES } from '../services/queue';
+import { authenticate } from '../middleware/authenticate.js';
+import { validateBody } from '../middleware/validate.js';
+import { Asset } from '../models/Asset.js';
+import { Workspace } from '../models/Workspace.js';
+import { JobRecord } from '../models/JobRecord.js';
+import { signCloudinaryUploadParams, destroyCloudinaryAsset } from '../services/cloudinary.js';
+import { ProviderNotConfiguredError } from '../services/entitlements.js';
+import { dispatchBackgroundJob, QUEUE_NAMES } from '../services/queue.js';
 import { can } from '@pagecraft/permissions';
 
 const SignUploadSchema = z.object({

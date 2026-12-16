@@ -2,9 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --pc-bg: #FFF8E8;
+  --pc-surface: #FFFDF7;
+  --pc-surface-muted: #F5EFE0;
+  --pc-surface-strong: #EAE2CE;
+  --pc-border: #E7E0D0;
+  --pc-ink: #191A16;
+  --pc-ink-muted: #4D4F40;
+  --pc-olive: #777B52;
+  --pc-butter: #F4D76B;
+}
+
 @layer base {
-  body {
-    @apply bg-[#0A0D10] text-slate-100 font-sans;
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--pc-bg);
+    color: var(--pc-ink);
   }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    background-color: var(--pc-bg);
+    color: var(--pc-ink);
+  }
+}
+
+.font-editorial {
+  font-family: 'Instrument Serif', 'Playfair Display', Georgia, serif;
+}
+
+/* Uniform Editorial UI Focus Ring */
+.pc-focus-ring:focus-visible {
+  outline: 2px solid #777B52;
+  outline-offset: 2px;
 }

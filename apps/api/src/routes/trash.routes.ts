@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { authenticate } from '../middleware/authenticate';
-import { Portfolio } from '../models/Portfolio';
-import { PortfolioTrash } from '../models/PortfolioTrash';
-import { Workspace } from '../models/Workspace';
+import { authenticate } from '../middleware/authenticate.js';
+import { Portfolio } from '../models/Portfolio.js';
+import { PortfolioTrash } from '../models/PortfolioTrash.js';
+import { Workspace } from '../models/Workspace.js';
 import { validatePortfolioSlug } from '@pagecraft/validation';
 import { can } from '@pagecraft/permissions';
 
@@ -96,6 +96,8 @@ export function createTrashRouter(jwtAccessSecret: string): Router {
         workspaceId: trashEntry.workspaceId,
         slug: restoreSlug,
         title: snap.title || trashEntry.title,
+        editorMode: snap.editorMode ?? 'blocks',
+        localComponents: snap.localComponents ?? [],
         isPublished: false,
         settings: snap.settings,
         seo: snap.seo,

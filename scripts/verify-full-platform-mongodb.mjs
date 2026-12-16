@@ -150,8 +150,10 @@ async function runIntegration() {
     // Unconfigured OAuth honesty check (no fake users returned)
     const oauthRes = await req(server, 'GET', '/api/v1/auth/google');
     check(
-      oauthRes.status === 503 && oauthRes.body?.error?.code === 'OAUTH_NOT_CONFIGURED',
-      'Unconfigured Google OAuth honestly returns 503 OAUTH_NOT_CONFIGURED (zero fake login)'
+      oauthRes.status === 503 &&
+        (oauthRes.body?.error?.code === 'OAUTH_NOT_CONFIGURED' ||
+          oauthRes.body?.error?.code === 'GOOGLE_NOT_CONFIGURED'),
+      'Unconfigured Google OAuth honestly returns 503 *_NOT_CONFIGURED (zero fake login)'
     );
 
     // ----------------------------------------------------

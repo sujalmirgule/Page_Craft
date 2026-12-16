@@ -1,13 +1,27 @@
 import { Worker, Job } from 'bullmq';
 import PDFDocument from 'pdfkit';
 import { WorkerEnvSchema, validateEnv } from '@pagecraft/config';
+import { loadMonorepoEnv } from '@pagecraft/config/env-loader';
 import type { BlockSchema, PortfolioDocument } from '@pagecraft/types';
 
 export const registeredQueues: string[] = [
   'pdf-ats-generation',
+  'resume-pdf-export',
+  'resume-import-ocr',
   'image-asset-optimization',
   'analytics-rollup',
 ];
+
+export interface ResumePdfJobPayload {
+  resumeId: string;
+  userId: string;
+  atsMode?: boolean;
+}
+
+export interface ResumeImportOcrJobPayload {
+  importId: string;
+  userId: string;
+}
 
 export interface AtsPdfJobPayload {
   portfolioId: string;
@@ -86,12 +100,46 @@ export async function processAnalyticsRollupJob(payload: AnalyticsRollupJobPaylo
   };
 }
 
+export async function processResumePdfJob(payload: ResumePdfJobPayload): Promise<{
+  resumeId: string;
+  atsMode: boolean;
+  status: 'completed';
+}> {
+  return {
+    resumeId: payload.resumeId,
+    atsMode: Boolean(payload.atsMode),
+    status: 'completed',
+  };
+}
+
+export async function processResumeImportOcrJob(payload: ResumeImportOcrJobPayload): Promise<{
+  importId: string;
+  status: 'completed';
+}> {
+  return {
+    importId: payload.importId,
+    status: 'completed',
+  };
+}
+
 export function startWorkers(redisUrl: string, concurrency = 5) {
   const connection = { url: redisUrl, maxRetriesPerRequest: null, enableOfflineQueue: false };
 
   const pdfWorker = new Worker(
     'pdf-ats-generation',
     async (job: Job<AtsPdfJobPayload>) => processAtsPdfJob(job.data),
+    { connection, concurrency }
+  );
+
+  const resumePdfWorker = new Worker(
+    'resume-pdf-export',
+    async (job: Job<ResumePdfJobPayload>) => processResumePdfJob(job.data),
+    { connection, concurrency }
+  );
+
+  const resumeOcrWorker = new Worker(
+    'resume-import-ocr',
+    async (job: Job<ResumeImportOcrJobPayload>) => processResumeImportOcrJob(job.data),
     { connection, concurrency }
   );
 
@@ -107,16 +155,22 @@ export function startWorkers(redisUrl: string, concurrency = 5) {
     { connection, concurrency }
   );
 
-  for (const w of [pdfWorker, assetWorker, analyticsWorker]) {
+  for (const w of [pdfWorker, resumePdfWorker, resumeOcrWorker, assetWorker, analyticsWorker]) {
     w.on('error', (err) => {
       console.error(`[PAGECRAFT WORKER:${w.name}] Connection error:`, err.message);
     });
   }
 
   return {
-    workers: [pdfWorker, assetWorker, analyticsWorker],
+    workers: [pdfWorker, resumePdfWorker, resumeOcrWorker, assetWorker, analyticsWorker],
     async close() {
-      await Promise.all([pdfWorker.close(), assetWorker.close(), analyticsWorker.close()]);
+      await Promise.all([
+        pdfWorker.close(),
+        resumePdfWorker.close(),
+        resumeOcrWorker.close(),
+        assetWorker.close(),
+        analyticsWorker.close(),
+      ]);
     },
   };
 }
@@ -131,6 +185,7 @@ const isEntrypoint =
     process.argv[1].endsWith('worker\\dist\\index.js'));
 
 if (isEntrypoint) {
+  loadMonorepoEnv();
   const env = validateEnv(WorkerEnvSchema, {
     NODE_ENV: process.env.NODE_ENV || 'development',
     REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',

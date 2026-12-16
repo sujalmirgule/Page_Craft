@@ -1,9 +1,12 @@
-import { createRealtimeServer } from './server';
+import { createRealtimeServer } from './server.js';
 import { RealtimeEnvSchema, validateEnv } from '@pagecraft/config';
+import { loadMonorepoEnv } from '@pagecraft/config/env-loader';
+
+loadMonorepoEnv();
 
 const env = validateEnv(RealtimeEnvSchema, {
   NODE_ENV: process.env.NODE_ENV || 'development',
-  PORT: process.env.PORT || 4002,
+  PORT: process.env.PORT || process.env.PORT_REALTIME || 4002,
   REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
   JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || 'dev_jwt_access_secret_32_characters_minimum',
 });

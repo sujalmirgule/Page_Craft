@@ -1,4 +1,10 @@
-import type { BlockSchema, PageSchema, PortfolioDocument, ThemeConfig } from '@pagecraft/types';
+import type {
+  BlockSchema,
+  ElementStyleOverride,
+  PageSchema,
+  PortfolioDocument,
+  ThemeConfig,
+} from '@pagecraft/types';
 
 function deepCloneJson<T>(value: T): T {
   if (value === null || typeof value !== 'object') {
@@ -16,7 +22,7 @@ function deepCloneJson<T>(value: T): T {
   return copy as T;
 }
 
-function defaultGenerateId(prefix: 'portfolio' | 'page' | 'block'): string {
+function defaultGenerateId(prefix: 'portfolio' | 'page' | 'block' | 'ff'): string {
   const randomUuid = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID?.();
   if (randomUuid) {
     return `${prefix}-${randomUuid}`;
@@ -31,7 +37,7 @@ export interface ClonePortfolioOptions {
   title?: string;
   ownerId?: string;
   workspaceId?: string;
-  generateId?: (prefix: 'portfolio' | 'page' | 'block') => string;
+  generateId?: (prefix: 'portfolio' | 'page' | 'block' | 'ff') => string;
   now?: string;
 }
 
@@ -66,6 +72,22 @@ export function clonePortfolioDocument(
       })
     );
 
+    const freeformIdMap = new Map<string, string>();
+    const rawFreeform = Array.isArray((sourcePage as any).freeformElements)
+      ? (sourcePage as any).freeformElements
+      : [];
+    rawFreeform.forEach((el: any) => {
+      if (el?.id) freeformIdMap.set(el.id, genId('ff'));
+    });
+    const clonedFreeform = rawFreeform.map((el: any) => {
+      const clonedEl = deepCloneJson(el);
+      return {
+        ...clonedEl,
+        id: freeformIdMap.get(el.id) ?? genId('ff'),
+        parentId: el.parentId && freeformIdMap.has(el.parentId) ? freeformIdMap.get(el.parentId) : null,
+      };
+    });
+
     return {
       id: nextPageId,
       slug: sourcePage.slug,
@@ -73,6 +95,8 @@ export function clonePortfolioDocument(
       isHomePage: Boolean(sourcePage.isHomePage),
       isVisible: sourcePage.isVisible ?? true,
       ...(sourcePage.seoDescription !== undefined ? { seoDescription: sourcePage.seoDescription } : {}),
+      ...((sourcePage as any).editorMode ? { editorMode: (sourcePage as any).editorMode } : {}),
+      ...(clonedFreeform.length > 0 ? { freeformElements: clonedFreeform } : {}),
       blocks: clonedBlocks,
     };
   });
@@ -94,6 +118,10 @@ export function clonePortfolioDocument(
     workspaceId: options.workspaceId ?? source.workspaceId,
     slug: normalizedSlug,
     title: nextTitle,
+    ...(source.editorMode !== undefined ? { editorMode: source.editorMode } : {}),
+    ...(Array.isArray(source.localComponents) && source.localComponents.length > 0
+      ? { localComponents: deepCloneJson(source.localComponents) }
+      : {}),
     isPublished: false,
     settings: deepCloneJson(source.settings ?? { allowSearchIndexing: true }),
     seo: deepCloneJson(source.seo ?? { metaTitle: '', metaDescription: '' }),
@@ -259,4 +287,179 @@ export function generateSnapshotFingerprint(doc: PortfolioDocument): string {
     blocks: doc.pages.map(p => p.blocks.map(b => `${b.id}:${b.type}:${b.order}`)),
   };
   return JSON.stringify(structuralPayload);
+}
+
+/**
+ * Pure immutable array reordering for repeatable child elements inside a block.
+ */
+export function reorderArrayItems<T>(
+  items: readonly T[],
+  fromIndex: number,
+  toIndex: number
+): T[] {
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= items.length ||
+    toIndex >= items.length ||
+    fromIndex === toIndex
+  ) {
+    return [...items];
+  }
+  const next = [...items];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+}
+
+/**
+ * Pure immutable duplication of an array item immediately after its source index.
+ */
+export function duplicateArrayItem<T>(
+  items: readonly T[],
+  index: number,
+  cloneTransform?: (item: T) => T
+): T[] {
+  if (index < 0 || index >= items.length) {
+    return [...items];
+  }
+  const cloned = deepCloneJson(items[index]);
+  const prepared = cloneTransform ? cloneTransform(cloned) : cloned;
+  const next = [...items];
+  next.splice(index + 1, 0, prepared);
+  return next;
+}
+
+/**
+ * Pure immutable removal of an array item at the specified index.
+ */
+export function removeArrayItem<T>(items: readonly T[], index: number): T[] {
+  if (index < 0 || index >= items.length) {
+    return [...items];
+  }
+  return items.filter((_, i) => i !== index);
+}
+
+function cleanStyleOverride(override: ElementStyleOverride): ElementStyleOverride | undefined {
+  const cleaned: ElementStyleOverride = {};
+  if (override.color) cleaned.color = override.color;
+  if (override.fontSize) cleaned.fontSize = override.fontSize;
+  if (override.fontWeight) cleaned.fontWeight = override.fontWeight;
+  if (override.textAlign) cleaned.textAlign = override.textAlign;
+  if (typeof override.marginTop === 'number') cleaned.marginTop = override.marginTop;
+  if (typeof override.marginBottom === 'number') cleaned.marginBottom = override.marginBottom;
+  if (override.hidden === true) cleaned.hidden = true;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
+/**
+ * Pure immutable update/clear of per-element presentation overrides stored separately from content.
+ */
+export function patchElementStyle(
+  elementStyles: Record<string, ElementStyleOverride> | undefined,
+  elementPath: string,
+  patch: Partial<ElementStyleOverride> | null
+): Record<string, ElementStyleOverride> | undefined {
+  const next: Record<string, ElementStyleOverride> = { ...(elementStyles || {}) };
+  if (patch === null) {
+    delete next[elementPath];
+    return Object.keys(next).length > 0 ? next : undefined;
+  }
+  const merged = cleanStyleOverride({ ...(next[elementPath] || {}), ...patch });
+  if (merged) {
+    next[elementPath] = merged;
+  } else {
+    delete next[elementPath];
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+function remapPathForArrayMutation(
+  path: string,
+  containerPath: string,
+  indexMapper: (oldIndex: number) => number | null
+): string | null {
+  const prefix = `${containerPath}.`;
+  if (!path.startsWith(prefix)) return path;
+  const remainder = path.slice(prefix.length);
+  const dotIdx = remainder.indexOf('.');
+  const indexSegment = dotIdx === -1 ? remainder : remainder.slice(0, dotIdx);
+  if (!/^\d+$/.test(indexSegment)) return path;
+
+  const oldIndex = Number(indexSegment);
+  const mappedIndex = indexMapper(oldIndex);
+  if (mappedIndex === null) return null;
+  const tail = dotIdx === -1 ? '' : remainder.slice(dotIdx);
+  return `${containerPath}.${mappedIndex}${tail}`;
+}
+
+export function remapSelectedElementPathOnArrayReorder(
+  selectedPath: string | null,
+  containerPath: string,
+  fromIndex: number,
+  toIndex: number
+): string | null {
+  if (!selectedPath) return null;
+  return remapPathForArrayMutation(selectedPath, containerPath, (idx) => {
+    if (idx === fromIndex) return toIndex;
+    if (fromIndex < toIndex && idx > fromIndex && idx <= toIndex) return idx - 1;
+    if (fromIndex > toIndex && idx >= toIndex && idx < fromIndex) return idx + 1;
+    return idx;
+  });
+}
+
+export function remapElementStylesOnArrayReorder(
+  elementStyles: Record<string, ElementStyleOverride> | undefined,
+  containerPath: string,
+  fromIndex: number,
+  toIndex: number
+): Record<string, ElementStyleOverride> | undefined {
+  if (!elementStyles || fromIndex === toIndex) return elementStyles;
+  const next: Record<string, ElementStyleOverride> = {};
+  for (const [key, val] of Object.entries(elementStyles)) {
+    const remapped = remapSelectedElementPathOnArrayReorder(key, containerPath, fromIndex, toIndex);
+    if (remapped) next[remapped] = val;
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+export function remapElementStylesOnArrayRemove(
+  elementStyles: Record<string, ElementStyleOverride> | undefined,
+  containerPath: string,
+  removedIndex: number
+): Record<string, ElementStyleOverride> | undefined {
+  if (!elementStyles) return elementStyles;
+  const next: Record<string, ElementStyleOverride> = {};
+  for (const [key, val] of Object.entries(elementStyles)) {
+    const remapped = remapPathForArrayMutation(key, containerPath, (idx) => {
+      if (idx === removedIndex) return null;
+      return idx > removedIndex ? idx - 1 : idx;
+    });
+    if (remapped) next[remapped] = val;
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+export function remapElementStylesOnArrayDuplicate(
+  elementStyles: Record<string, ElementStyleOverride> | undefined,
+  containerPath: string,
+  duplicatedIndex: number
+): Record<string, ElementStyleOverride> | undefined {
+  if (!elementStyles) return elementStyles;
+  const next: Record<string, ElementStyleOverride> = {};
+  for (const [key, val] of Object.entries(elementStyles)) {
+    const remapped = remapPathForArrayMutation(key, containerPath, (idx) =>
+      idx > duplicatedIndex ? idx + 1 : idx
+    );
+    if (remapped) {
+      next[remapped] = val;
+    }
+    const duplicatedCopy = remapPathForArrayMutation(key, containerPath, (idx) =>
+      idx === duplicatedIndex ? duplicatedIndex + 1 : null
+    );
+    if (duplicatedCopy) {
+      next[duplicatedCopy] = deepCloneJson(val);
+    }
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
 }

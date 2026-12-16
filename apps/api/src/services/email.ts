@@ -1,4 +1,4 @@
-import { ProviderNotConfiguredError } from './entitlements';
+import { ProviderNotConfiguredError } from './entitlements.js';
 
 export interface EmailSendInput {
   to: string;

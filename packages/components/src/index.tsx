@@ -113,4 +113,6 @@ export * from './registry';
 export * from './blocks/shared';
 export * from './blocks/CoreBlocks';
 export * from './blocks/ExtendedBlocks';
+export * from './blocks/ResumeIntegrationBlock';
 export * from './renderer/DynamicRenderer';
+export * from './renderer/FreeformCanvasRenderer';
