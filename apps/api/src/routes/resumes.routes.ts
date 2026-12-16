@@ -82,8 +82,30 @@ export function createResumesRouter(jwtAccessSecret: string): Router {
     validateBody(ResumeCreateValidator),
     async (req: Request, res: Response): Promise<void> => {
       try {
+        if (mongoose.connection.readyState !== 1) {
+          res.status(503).json({
+            success: false,
+            error: {
+              code: 'DATABASE_UNAVAILABLE',
+              message: 'Database connection is unavailable. Cannot create resume right now.',
+            },
+          });
+          return;
+        }
+
         const { title, targetRole, templateId, seedFromProfile, importId } = req.body;
-        const tpl = getResumeTemplateById(templateId);
+        const matchedTpl = RESUME_TEMPLATES.find((t) => t.id === templateId);
+        if (!matchedTpl) {
+          res.status(400).json({
+            success: false,
+            error: {
+              code: 'INVALID_TEMPLATE',
+              message: `Unknown resume template '${String(templateId)}'. Select one of the ${RESUME_TEMPLATES.length} official templates.`,
+            },
+          });
+          return;
+        }
+        const tpl = getResumeTemplateById(matchedTpl.id);
 
         let content;
         if (importId && mongoose.isValidObjectId(importId)) {
@@ -93,8 +115,27 @@ export function createResumesRouter(jwtAccessSecret: string): Router {
           }
         }
         if (!content && seedFromProfile) {
-          const profile = await getOrCreateProfileForUser(req.user!.id);
-          content = profileToResumeContent(profile.toObject() as any);
+          try {
+            const profile = await getOrCreateProfileForUser(req.user!.id);
+            const rawProfile = profile.toObject() as any;
+            content = profileToResumeContent(rawProfile);
+            // Fall back safely to authenticated user display name/email if stored profile fields are empty
+            if (!content.personalInfo.fullName || content.personalInfo.fullName === 'Your Full Name') {
+              content.personalInfo.fullName = req.user!.name || 'Your Full Name';
+            }
+            if (!content.personalInfo.email && req.user!.email) {
+              content.personalInfo.email = req.user!.email;
+            }
+          } catch (profileErr: any) {
+            res.status(500).json({
+              success: false,
+              error: {
+                code: 'PROFILE_LOAD_ERROR',
+                message: 'Could not load your Professional Profile to seed this resume. Try unchecking profile seeding or retrying.',
+              },
+            });
+            return;
+          }
         }
         if (!content) {
           content = createStarterResumeContent(req.user!.name, req.user!.email);
@@ -103,7 +144,7 @@ export function createResumesRouter(jwtAccessSecret: string): Router {
         const resume = await Resume.create({
           userId: req.user!.id,
           title: title.trim(),
-          targetRole: targetRole || '',
+          targetRole: typeof targetRole === 'string' ? targetRole.trim() : '',
           templateId: tpl.id,
           style: { ...tpl.defaultStyle, templateId: tpl.id },
           sectionOrder: DEFAULT_RESUME_SECTION_ORDER.map((s) => ({ ...s })),
@@ -134,7 +175,20 @@ export function createResumesRouter(jwtAccessSecret: string): Router {
           meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
         });
       } catch (err: any) {
-        res.status(500).json({ success: false, error: { code: 'RESUME_CREATE_ERROR', message: err.message } });
+        if (err?.name === 'ValidationError' || err?.name === 'CastError') {
+          res.status(400).json({
+            success: false,
+            error: { code: 'VALIDATION_ERROR', message: err.message },
+          });
+          return;
+        }
+        res.status(500).json({
+          success: false,
+          error: {
+            code: 'RESUME_CREATE_ERROR',
+            message: process.env.NODE_ENV === 'production' ? 'Failed to save resume to database' : err.message,
+          },
+        });
       }
     }
   );

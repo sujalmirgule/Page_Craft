@@ -314,7 +314,7 @@ async function run() {
       headers: authHeaders,
       body: JSON.stringify({
         title: 'Aarav Staff Engineer CV',
-        templateId: 'editorial-ivory',
+        templateId: 'modern-olive-editorial',
         targetRole: 'Staff Systems Architect',
       }),
     });

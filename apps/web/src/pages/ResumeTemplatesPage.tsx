@@ -19,7 +19,7 @@ import type { ResumeDocument, ResumeTemplateCategory, ResumeTemplateDefinition }
 import { RESUME_TEMPLATES } from '@pagecraft/schema';
 import { AppShell } from '../components/AppShell';
 import { ResumeRenderer } from '../components/ResumeRenderer';
-import { apiRequest, downloadProtectedBinary } from '../lib/api';
+import { apiRequest, ApiError, downloadProtectedBinary } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 import { useToast } from '../components/ToastProvider';
 
@@ -49,6 +49,7 @@ export const ResumeTemplatesPage: React.FC = () => {
   const [newTargetRole, setNewTargetRole] = useState('');
   const [seedFromProfile, setSeedFromProfile] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<{ code: string; message: string } | null>(null);
 
   const resumesQuery = useQuery({
     queryKey: ['my-resumes'],
@@ -81,31 +82,91 @@ export const ResumeTemplatesPage: React.FC = () => {
       navigate('/login');
       return;
     }
+    setCreateError(null);
     setCreateTargetTemplate(tpl);
     setNewTitle(`${tpl.name} Resume`);
     setNewTargetRole('');
     setSeedFromProfile(true);
   };
 
+  const describeResumeCreateError = (err: unknown): { code: string; message: string } => {
+    if (err instanceof ApiError) {
+      if (err.code === 'NETWORK_UNAVAILABLE' || err.status === 0) {
+        return {
+          code: 'NETWORK_UNAVAILABLE',
+          message: 'Backend API is unavailable. Please ensure the Pagecraft backend server is running and reachable, then retry.',
+        };
+      }
+      if (err.code === 'REQUEST_TIMEOUT' || err.status === 408) {
+        return {
+          code: 'REQUEST_TIMEOUT',
+          message: 'Request timed out while creating your resume. Your inputs are preserved—please retry.',
+        };
+      }
+      if (err.code === 'AUTH_EXPIRED' || err.status === 401) {
+        return {
+          code: 'AUTH_EXPIRED',
+          message: 'Your authentication session expired. Please sign in again before creating a resume.',
+        };
+      }
+      if (err.code === 'INVALID_TEMPLATE') {
+        return { code: 'INVALID_TEMPLATE', message: err.message };
+      }
+      if (err.code === 'PROFILE_LOAD_ERROR') {
+        return { code: 'PROFILE_LOAD_ERROR', message: err.message };
+      }
+      if (err.code === 'DATABASE_UNAVAILABLE' || err.status === 503) {
+        return {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Database service is temporarily unavailable. Check MongoDB Atlas connectivity and retry.',
+        };
+      }
+      if (err.status === 400) {
+        return { code: err.code || 'VALIDATION_ERROR', message: err.message || 'Please check resume title and template details.' };
+      }
+      return {
+        code: err.code || 'SERVER_ERROR',
+        message: err.message || 'Server error while saving resume. Please retry.',
+      };
+    }
+    return {
+      code: 'UNKNOWN_ERROR',
+      message: (err as any)?.message || 'Unexpected error creating resume. Please retry.',
+    };
+  };
+
   const handleCreateResume = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createTargetTemplate) return;
+    if (!createTargetTemplate || creating) return;
+    const cleanTitle = newTitle.trim();
+    if (!cleanTitle) {
+      setCreateError({ code: 'VALIDATION_ERROR', message: 'Resume Title is required.' });
+      return;
+    }
+
+    setCreateError(null);
     setCreating(true);
     try {
-      const created = await apiRequest<ResumeDocument>('/resumes', {
+      const created = await apiRequest<ResumeDocument & { _id?: string }>('/resumes', {
         method: 'POST',
         body: {
-          title: newTitle.trim() || `${createTargetTemplate.name} Resume`,
+          title: cleanTitle,
           targetRole: newTargetRole.trim(),
           templateId: createTargetTemplate.id,
           seedFromProfile,
         },
       });
+      const resolvedId = created?.id || created?._id;
+      if (!resolvedId) {
+        throw new ApiError(500, 'INVALID_SERVER_RESPONSE', 'Resume created without an identifier.');
+      }
       notify('success', 'Resume created', seedFromProfile ? 'Seeded from your Professional Profile.' : 'Started blank.');
       setCreateTargetTemplate(null);
-      navigate(`/resumes/${created.id}`);
+      navigate(`/resumes/${resolvedId}`);
     } catch (err: any) {
-      notify('error', 'Could not create resume', err?.message);
+      const parsed = describeResumeCreateError(err);
+      setCreateError(parsed);
+      notify('error', 'Could not create resume', parsed.message);
     } finally {
       setCreating(false);
     }
@@ -509,21 +570,40 @@ export const ResumeTemplatesPage: React.FC = () => {
                 </div>
               </div>
             </label>
+            {createError && (
+              <div
+                role="alert"
+                data-testid="resume-create-error"
+                className="rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1.5"
+              >
+                <p className="font-semibold">Could not create resume ({createError.code})</p>
+                <p>{createError.message}</p>
+                {createError.code === 'AUTH_EXPIRED' && (
+                  <Link to="/login" className="inline-block font-bold underline text-rose-800">
+                    Sign in again →
+                  </Link>
+                )}
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setCreateTargetTemplate(null)}
-                className="px-4 py-2 rounded-full border border-[#E7E0D0] text-xs font-semibold"
+                disabled={creating}
+                onClick={() => {
+                  setCreateError(null);
+                  setCreateTargetTemplate(null);
+                }}
+                className="px-4 py-2 rounded-full border border-[#E7E0D0] text-xs font-semibold disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={creating}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#F4D76B] text-[#191A16] text-xs font-semibold"
+                disabled={creating || !newTitle.trim()}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] disabled:opacity-50 text-[#191A16] text-xs font-semibold"
               >
                 {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                <span>Open Resume Editor</span>
+                <span>{creating ? 'Creating Resume...' : 'Open Resume Editor'}</span>
               </button>
             </div>
           </form>

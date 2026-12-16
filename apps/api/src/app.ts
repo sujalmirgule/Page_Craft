@@ -68,6 +68,16 @@ export function createApp(options: string | AppOptions = 'http://localhost:3000'
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
+  if (!isProduction) {
+    for (const devOrigin of [
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ]) {
+      if (!exactOrigins.includes(devOrigin)) exactOrigins.push(devOrigin);
+    }
+  }
   const originPatternRaw = process.env.ALLOWED_ORIGIN_PATTERN?.trim();
   let originRegex: RegExp | null = null;
   if (originPatternRaw) {
