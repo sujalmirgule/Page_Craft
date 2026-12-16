@@ -55,6 +55,8 @@ function toPlainPortfolioDocument(portfolio: IPortfolioDocument): PortfolioDocum
     slug: raw.slug,
     title: raw.title,
     isPublished: Boolean(raw.isPublished),
+    editorMode: raw.editorMode ?? 'blocks',
+    localComponents: Array.isArray(raw.localComponents) ? raw.localComponents : [],
     ...(raw.publishedAt ? { publishedAt: new Date(raw.publishedAt).toISOString() } : {}),
     ...(raw.customDomain ? { customDomain: raw.customDomain } : {}),
     settings: raw.settings ?? { allowSearchIndexing: true },
@@ -107,7 +109,7 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
     validateBody(PortfolioCreateValidator),
     async (req: Request, res: Response): Promise<void> => {
       try {
-        const { workspaceId, title, slug, theme, seo } = req.body;
+        const { workspaceId, title, slug, editorMode, theme, seo } = req.body;
 
         // 1. Validate workspaceId ObjectId
         if (!mongoose.isValidObjectId(workspaceId)) {
@@ -208,15 +210,23 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
 
         // 5. Initialize starter portfolio document
         const starterDoc = createStarterPortfolio(req.user!.id, workspaceId, normalizedSlug);
+        const initialMode = editorMode || 'blocks';
+        const initialPages = starterDoc.pages.map((p) => ({
+          ...p,
+          editorMode: initialMode,
+          freeformElements: [],
+        }));
 
         const portfolio = new Portfolio({
-          schemaVersion: starterDoc.schemaVersion,
+          schemaVersion: Math.max(starterDoc.schemaVersion || 1, 2),
           ownerId: new mongoose.Types.ObjectId(req.user!.id),
           workspaceId: new mongoose.Types.ObjectId(workspaceId),
           slug: normalizedSlug,
           title: title.trim(),
+          editorMode: initialMode,
+          localComponents: [],
           isPublished: false,
-          pages: starterDoc.pages,
+          pages: initialPages,
           theme: theme ? resolveThemeConfig(starterDoc.theme, theme) : starterDoc.theme,
           seo: seo ? { ...starterDoc.seo, ...seo } : starterDoc.seo,
           settings: starterDoc.settings,
@@ -225,9 +235,13 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
 
         await portfolio.save();
 
+        const plainPortfolio = toPlainPortfolioDocument(portfolio);
         res.status(201).json({
           success: true,
-          data: portfolio,
+          data: {
+            ...plainPortfolio,
+            _id: plainPortfolio.id,
+          },
           meta: {
             timestamp: new Date().toISOString(),
             version: '1.0.0',
@@ -482,7 +496,7 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
           return;
         }
 
-        const { title, slug, seo, settings, theme } = req.body;
+        const { title, slug, seo, settings, theme, editorMode, localComponents } = req.body;
 
         // If slug is changed, check format, reserved routes, and uniqueness
         if (slug !== undefined) {
@@ -542,6 +556,15 @@ export function createPortfolioRouter(jwtAccessSecret: string): Router {
         if (theme !== undefined) {
           portfolio.theme = resolveThemeConfig(portfolio.theme, theme);
           portfolio.markModified('theme');
+        }
+
+        if (editorMode !== undefined) {
+          (portfolio as any).editorMode = editorMode;
+        }
+
+        if (Array.isArray(localComponents)) {
+          (portfolio as any).localComponents = localComponents;
+          portfolio.markModified('localComponents');
         }
 
         await portfolio.save();

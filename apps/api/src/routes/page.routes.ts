@@ -45,7 +45,7 @@ export function registerPageAndNavigationRoutes(router: Router): void {
     async (req: Request, res: Response): Promise<void> => {
       try {
         const portfolio = req.portfolio!;
-        const { title, slug, isHomePage, isVisible, seoDescription } = req.body;
+        const { title, slug, isHomePage, isVisible, seoDescription, editorMode, freeformElements } = req.body;
 
         const rawSlug = slug !== undefined && slug !== '' ? slug : title;
         const normalizedSlug = rawSlug
@@ -193,7 +193,7 @@ export function registerPageAndNavigationRoutes(router: Router): void {
           return;
         }
 
-        const { title, slug, isHomePage, isVisible, seoDescription } = req.body;
+        const { title, slug, isHomePage, isVisible, seoDescription, editorMode, freeformElements } = req.body;
 
         // 1. Title update
         if (title !== undefined) {
@@ -282,6 +282,14 @@ export function registerPageAndNavigationRoutes(router: Router): void {
 
         if (seoDescription !== undefined) {
           page.seoDescription = seoDescription.trim();
+        }
+
+        if (editorMode !== undefined) {
+          (page as any).editorMode = editorMode;
+        }
+
+        if (Array.isArray(freeformElements)) {
+          (page as any).freeformElements = freeformElements;
         }
 
         portfolio.markModified('pages');

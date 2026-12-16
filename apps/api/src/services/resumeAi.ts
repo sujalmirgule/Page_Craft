@@ -180,3 +180,90 @@ export function buildRealDashboardRecommendations(params: {
 
   return recs;
 }
+
+export async function generateAiPortfolioDraftFromPrompt(params: {
+  prompt: string;
+  preferredMode: 'blocks' | 'hybrid' | 'freeform';
+  profile: IProfessionalProfileDocument | null;
+}): Promise<{
+  title: string;
+  headline: string;
+  themePreset: 'dark' | 'editorial' | 'minimal';
+  blocks: Array<{ type: string; content: Record<string, any> }>;
+  freeformElements: Array<Record<string, any>>;
+}> {
+  if (!isAiProviderConfigured()) {
+    throw new ProviderNotConfiguredError(
+      'AI_PROVIDER_NOT_CONFIGURED',
+      'Configure GROQ_API_KEY (or GEMINI_API_KEY) on the server to generate AI portfolio drafts.'
+    );
+  }
+
+  const verifiedFacts = params.profile
+    ? {
+        fullName: params.profile.personalInfo?.fullName || '',
+        headline: params.profile.headline || '',
+        summary: params.profile.summary || '',
+        skills: (params.profile.skills || []).map((s) => s.name),
+        experience: (params.profile.workExperience || []).slice(0, 4).map((e) => ({
+          role: e.role,
+          company: e.company,
+          startDate: e.startDate,
+          endDate: e.endDate || (e.current ? 'Present' : ''),
+          bullets: e.bullets,
+        })),
+        projects: (params.profile.projects || []).slice(0, 4).map((p) => ({
+          name: p.name,
+          description: p.description,
+          technologies: p.technologies,
+        })),
+        email: params.profile.personalInfo?.email || '',
+        location: params.profile.personalInfo?.location || '',
+      }
+    : null;
+
+  const systemPrompt = [
+    'You are the Pagecraft Portfolio Architect.',
+    'Return ONLY valid JSON for an editable portfolio draft preview (never raw HTML or <script>).',
+    'STRICT RULE: Ground ALL bio facts, projects, roles, skills, and contact details ONLY in the provided verifiedProfile (or clear bracketed placeholders like [Add your project] if profile lacks them). NEVER fabricate companies, metrics, or credentials.',
+  ].join('\n');
+
+  const userPrompt = `User Request: ${params.prompt}
+Preferred Mode: ${params.preferredMode}
+Verified Profile Data: ${JSON.stringify(verifiedFacts)}
+
+Return JSON:
+{
+  "title": "short portfolio title",
+  "headline": "concise role headline",
+  "themePreset": "dark" | "editorial" | "minimal",
+  "blocks": [
+    { "type": "hero" | "about" | "projects" | "skills" | "experience" | "contact", "content": { ... } }
+  ]
+}`;
+
+  const { text } = await callUnifiedAiChat(
+    {
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      expectJson: true,
+      temperature: 0.3,
+    },
+    { timeoutMs: 20000 }
+  );
+
+  try {
+    const parsed = JSON.parse(text);
+    return {
+      title: String(parsed?.title || `${verifiedFacts?.fullName || 'Creative'} Portfolio`),
+      headline: String(parsed?.headline || verifiedFacts?.headline || ''),
+      themePreset: ['dark', 'editorial', 'minimal'].includes(parsed?.themePreset) ? parsed.themePreset : 'editorial',
+      blocks: Array.isArray(parsed?.blocks) ? parsed.blocks.slice(0, 8) : [],
+      freeformElements: [],
+    };
+  } catch {
+    throw new AiUpstreamError(502, 'AI_INVALID_JSON', 'AI returned malformed portfolio draft JSON.');
+  }
+}

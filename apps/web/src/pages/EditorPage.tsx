@@ -58,11 +58,26 @@ import {
   X,
   RefreshCw,
 } from 'lucide-react';
-import type { BlockSchema, BlockType, BreakpointKey, PortfolioDocument } from '@pagecraft/types';
+import type {
+  BlockSchema,
+  BlockType,
+  BreakpointKey,
+  CustomComponentDefinition,
+  FreeformElement,
+  FreeformElementType,
+  PortfolioDocument,
+} from '@pagecraft/types';
 import {
   DynamicBlockRenderer,
+  EXTENDED_COMPONENT_LIST,
+  FreeformCanvasRenderer,
   OFFICIAL_COMPONENT_LIST,
 } from '@pagecraft/components';
+import {
+  cloneElementsWithFreshIds,
+  createDefaultFreeformElement,
+  FREEFORM_ELEMENT_REGISTRY,
+} from '@pagecraft/schema';
 import {
   BREAKPOINT_CONFIG,
   generateResponsiveThemeTokens,
@@ -76,6 +91,7 @@ import {
 import { useAuthStore } from '../stores/authStore';
 import { useToast } from '../components/ToastProvider';
 import { BlockInspector } from '../components/BlockInspector';
+import { FreeformElementInspector } from '../components/FreeformElementInspector';
 import { VoiceAiAssistant } from '../components/VoiceAiAssistant';
 import { downloadClientNormalPdf } from '../lib/pdfExport';
 
@@ -420,7 +436,11 @@ export const EditorPage: React.FC = () => {
 
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [recoveryCandidate, setRecoveryCandidate] = useState<{ savedAt: string; portfolio: PortfolioDocument } | null>(null);
-  const [leftTab, setLeftTab] = useState<'blocks' | 'pages' | 'nav'>('blocks');
+  const [leftTab, setLeftTab] = useState<'blocks' | 'freeform' | 'components' | 'pages' | 'nav'>('blocks');
+  const [selectedFreeformId, setSelectedFreeformId] = useState<string | null>(null);
+  const [canvasZoom, setCanvasZoom] = useState<number>(100);
+  const [snapGridEnabled, setSnapGridEnabled] = useState<boolean>(false);
+  const [myComponents, setMyComponents] = useState<CustomComponentDefinition[]>([]);
   const [showLeftDrawer, setShowLeftDrawer] = useState(false);
   const [showRightDrawer, setShowRightDrawer] = useState(false);
 
@@ -456,11 +476,19 @@ export const EditorPage: React.FC = () => {
   const yDocRef = useRef<Y.Doc | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
 
-  // Initial Portfolio fetch + draft recovery check
+  // Initial Portfolio fetch + draft recovery check + reusable components
   useEffect(() => {
     if (!portfolioId) return;
     let active = true;
     setLoadingInitial(true);
+
+    apiRequest<CustomComponentDefinition[]>('/components')
+      .then((list) => {
+        if (active && Array.isArray(list)) setMyComponents(list);
+      })
+      .catch(() => {
+        // Non-blocking: editor still operates if user component library is empty
+      });
 
     apiRequest<PortfolioDocument>(`/portfolios/${portfolioId}`)
       .then((doc) => {
@@ -995,6 +1023,26 @@ export const EditorPage: React.FC = () => {
             <span>{Math.max(1, peers.length)}</span>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setSnapGridEnabled((v) => !v)}
+            title="Toggle Canvas Alignment Grid"
+            className={`hidden md:inline-flex items-center px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold ${
+              snapGridEnabled ? 'border-[#777B52] bg-[#777B52] text-[#FFF8E8]' : 'border-[#E7E0D0] text-[#191A16]'
+            }`}
+          >
+            Grid
+          </button>
+          <select
+            aria-label="Canvas Zoom"
+            value={canvasZoom}
+            onChange={(e) => setCanvasZoom(Number(e.target.value))}
+            className="hidden md:block rounded-lg border border-[#E7E0D0] bg-[#FFF8E8] px-2 py-1 text-[11px] font-semibold"
+          >
+            <option value={75}>75%</option>
+            <option value={100}>100%</option>
+            <option value={125}>125%</option>
+          </select>
           <button type="button" onClick={undo} disabled={past.length === 0} title="Undo (Ctrl+Z)" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] disabled:opacity-40 text-[#191A16]">
             <Undo2 className="w-3.5 h-3.5" />
           </button>
@@ -1152,33 +1200,142 @@ export const EditorPage: React.FC = () => {
             showLeftDrawer ? 'absolute inset-y-0 left-0 z-30 flex shadow-2xl' : 'hidden lg:flex'
           } w-64 shrink-0 flex-col border-r border-[#E7E0D0] bg-[#FFFDF7]`}
         >
-          <div className="grid grid-cols-3 border-b border-[#E7E0D0] bg-[#F5EFE0]/60 p-1.5 gap-1">
-            {(['blocks', 'pages', 'nav'] as const).map((t) => (
+          <div className="grid grid-cols-5 border-b border-[#E7E0D0] bg-[#F5EFE0]/60 p-1 gap-0.5">
+            {([
+              { id: 'blocks', label: 'Blocks' },
+              { id: 'freeform', label: 'Canvas' },
+              { id: 'components', label: 'Lib' },
+              { id: 'pages', label: 'Pages' },
+              { id: 'nav', label: 'Nav' },
+            ] as const).map((t) => (
               <button
-                key={t}
+                key={t.id}
                 type="button"
-                onClick={() => setLeftTab(t)}
-                className={`py-1.5 rounded-lg text-[11px] font-medium capitalize transition-colors ${
-                  leftTab === t ? 'bg-[#191A16] text-[#FFF8E8] shadow-xs' : 'text-[#615F52] hover:text-[#191A16]'
+                onClick={() => setLeftTab(t.id)}
+                className={`py-1.5 rounded-lg text-[10px] font-semibold transition-colors ${
+                  leftTab === t.id ? 'bg-[#191A16] text-[#FFF8E8] shadow-xs' : 'text-[#615F52] hover:text-[#191A16]'
                 }`}
               >
-                {t}
+                {t.label}
               </button>
             ))}
           </div>
 
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {leftTab === 'blocks' &&
-              OFFICIAL_COMPONENT_LIST.map((def) => (
+              EXTENDED_COMPONENT_LIST.map((def) => (
                 <DraggableLibraryBlock
                   key={def.type}
                   def={def}
                   onQuickAdd={() => {
+                    setSelectedFreeformId(null);
                     addBlockToActivePage(def.type);
                     setShowLeftDrawer(false);
                   }}
                 />
               ))}
+
+            {leftTab === 'freeform' && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-[#615F52] px-1">
+                  20 typed Freeform Elements (Flow / Grid / Flex / Positioned):
+                </p>
+                {FREEFORM_ELEMENT_REGISTRY.map((entry) => (
+                  <button
+                    key={entry.type}
+                    type="button"
+                    onClick={() => {
+                      if (!activePage) return;
+                      const current = Array.isArray(activePage.freeformElements) ? activePage.freeformElements : [];
+                      const nextEl = createDefaultFreeformElement(
+                        entry.type as FreeformElementType,
+                        `ff-${Date.now().toString(36)}-${current.length}`,
+                        current.length
+                      );
+                      updatePage(activePage.id, {
+                        editorMode: 'hybrid',
+                        freeformElements: [...current, nextEl],
+                      });
+                      setSelectedBlock(null);
+                      setSelectedFreeformId(nextEl.id);
+                      setShowLeftDrawer(false);
+                    }}
+                    className="w-full text-left p-2.5 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 hover:border-[#777B52] transition-colors flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-[#191A16]">{entry.label}</div>
+                      <div className="text-[10px] text-[#615F52]">{entry.category}</div>
+                    </div>
+                    <Plus className="w-3.5 h-3.5 text-[#777B52]" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {leftTab === 'components' && (
+              <div className="space-y-3 text-xs">
+                <div className="font-bold text-[10px] uppercase tracking-wider text-[#615F52]">
+                  My Reusable Library ({myComponents.length})
+                </div>
+                {myComponents.length === 0 ? (
+                  <p className="text-[11px] text-[#615F52]">
+                    No saved components yet. Select any Canvas element or visit My Components to save reusable layouts.
+                  </p>
+                ) : (
+                  myComponents.map((comp) => (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      onClick={() => {
+                        if (!activePage) return;
+                        const current = Array.isArray(activePage.freeformElements) ? activePage.freeformElements : [];
+                        const cloned = cloneElementsWithFreshIds(comp.elements, 'cmp', comp.id).map((el, i) => ({
+                          ...el,
+                          order: current.length + i,
+                        }));
+                        updatePage(activePage.id, {
+                          editorMode: 'hybrid',
+                          freeformElements: [...current, ...cloned],
+                        });
+                        setSelectedBlock(null);
+                        if (cloned[0]) setSelectedFreeformId(cloned[0].id);
+                        notify('info', 'Inserted component copy', `${comp.name} added independently to canvas.`);
+                      }}
+                      className="w-full text-left p-2.5 rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 hover:border-[#777B52]"
+                    >
+                      <div className="font-semibold text-[#191A16]">{comp.name}</div>
+                      <div className="text-[10px] text-[#615F52]">{comp.category} · {comp.elements.length} el</div>
+                    </button>
+                  ))
+                )}
+
+                {Array.isArray((portfolio as any).localComponents) && (portfolio as any).localComponents.length > 0 && (
+                  <div className="pt-2 border-t border-[#E7E0D0] space-y-1.5">
+                    <div className="font-bold text-[10px] uppercase tracking-wider text-[#615F52]">
+                      Portfolio Local Components
+                    </div>
+                    {(portfolio as any).localComponents.map((lc: CustomComponentDefinition) => (
+                      <button
+                        key={lc.id}
+                        type="button"
+                        onClick={() => {
+                          if (!activePage) return;
+                          const current = Array.isArray(activePage.freeformElements) ? activePage.freeformElements : [];
+                          const cloned = cloneElementsWithFreshIds(lc.elements, 'lcmp', lc.id).map((el, i) => ({
+                            ...el,
+                            order: current.length + i,
+                          }));
+                          updatePage(activePage.id, { freeformElements: [...current, ...cloned] });
+                        }}
+                        className="w-full text-left p-2 rounded-xl border border-[#E7E0D0] bg-white hover:border-[#777B52]"
+                      >
+                        <div className="font-semibold text-[#191A16]">{lc.name}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {leftTab === 'pages' && (
               <div className="space-y-3">
@@ -1311,13 +1468,15 @@ export const EditorPage: React.FC = () => {
             }`}
             style={{
               maxWidth: previewMaxWidth,
+              transform: canvasZoom !== 100 ? `scale(${canvasZoom / 100})` : undefined,
+              transformOrigin: 'top center',
               ...(themeVars as React.CSSProperties),
               backgroundColor: 'var(--pc-color-bg, #090d16)',
               color: 'var(--pc-color-text, #f8fafc)',
               fontFamily: 'var(--pc-font-family, Inter, sans-serif)',
             }}
           >
-            {activePage && sortedBlocks.length > 0 ? (
+            {activePage && sortedBlocks.length > 0 && (
               <SortableContext items={sortedBlocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                 <div className="p-2 sm:p-4 space-y-2">
                   <CanvasDropSlot slotIndex={0} active={isDraggingFromLibrary} />
@@ -1332,8 +1491,14 @@ export const EditorPage: React.FC = () => {
                         hasClipboard={Boolean(clipboardBlock)}
                         canMoveUp={index > 0}
                         canMoveDown={index < sortedBlocks.length - 1}
-                        onSelect={() => setSelectedBlock(block.id, null)}
-                        onSelectElement={(elementPath) => setSelectedBlock(block.id, elementPath)}
+                        onSelect={() => {
+                          setSelectedFreeformId(null);
+                          setSelectedBlock(block.id, null);
+                        }}
+                        onSelectElement={(elementPath) => {
+                          setSelectedFreeformId(null);
+                          setSelectedBlock(block.id, elementPath);
+                        }}
                         onReorderChild={(listKey, fromIndex, toIndex) =>
                           reorderBlockChildList(activePage.id, block.id, listKey, fromIndex, toIndex)
                         }
@@ -1369,14 +1534,33 @@ export const EditorPage: React.FC = () => {
                   ))}
                 </div>
               </SortableContext>
-            ) : (
-              <div className="py-24 px-6 text-center space-y-3">
-                <p className="text-sm font-medium opacity-75">This page has no blocks yet.</p>
-                <p className="text-xs opacity-50">
-                  Drag or click any of the 14 block types from the left library to start building.
-                </p>
-              </div>
             )}
+
+            {activePage && Array.isArray(activePage.freeformElements) && activePage.freeformElements.length > 0 && (
+              <FreeformCanvasRenderer
+                elements={activePage.freeformElements}
+                breakpoint={breakpoint}
+                theme={portfolio.theme}
+                interactive
+                selectedElementId={selectedFreeformId}
+                showAlignmentGrid={snapGridEnabled}
+                onSelectElement={(elId) => {
+                  setSelectedBlock(null);
+                  setSelectedFreeformId(elId);
+                }}
+              />
+            )}
+
+            {activePage &&
+              sortedBlocks.length === 0 &&
+              (!activePage.freeformElements || activePage.freeformElements.length === 0) && (
+                <div className="py-24 px-6 text-center space-y-3">
+                  <p className="text-sm font-medium opacity-75">This page is empty.</p>
+                  <p className="text-xs opacity-50">
+                    Add blocks or typed Freeform Canvas elements from the left panel to begin designing.
+                  </p>
+                </div>
+              )}
           </div>
         </section>
 
@@ -1386,35 +1570,99 @@ export const EditorPage: React.FC = () => {
             showRightDrawer ? 'absolute inset-y-0 right-0 z-30 flex shadow-2xl' : 'hidden lg:flex'
           } w-80 shrink-0 flex-col border-l border-[#E7E0D0] bg-[#FFFDF7]`}
         >
-          <BlockInspector
-            block={selectedBlock}
-            selectedElementPath={selectedElementPath}
-            onSelectElement={(elementPath) => setSelectedElement(elementPath)}
-            theme={portfolio.theme}
-            breakpoint={breakpoint}
-            portfolioId={portfolioId || portfolio.id}
-            onUpdateBlock={(patch) => {
-              if (activePage && selectedBlock) {
-                updateBlock(activePage.id, selectedBlock.id, patch);
-              }
-            }}
-            onReorderChildList={(listPath, fromIndex, toIndex) => {
-              if (activePage && selectedBlock) {
-                reorderBlockChildList(activePage.id, selectedBlock.id, listPath, fromIndex, toIndex);
-              }
-            }}
-            onDuplicateChildItem={(listPath, index) => {
-              if (activePage && selectedBlock) {
-                duplicateBlockChildItem(activePage.id, selectedBlock.id, listPath, index);
-              }
-            }}
-            onRemoveChildItem={(listPath, index) => {
-              if (activePage && selectedBlock) {
-                removeBlockChildItem(activePage.id, selectedBlock.id, listPath, index);
-              }
-            }}
-            onUpdateTheme={updateTheme}
-          />
+          {(() => {
+            const ffList: FreeformElement[] = Array.isArray(activePage?.freeformElements)
+              ? activePage!.freeformElements!
+              : [];
+            const selectedFf = selectedFreeformId ? ffList.find((e) => e.id === selectedFreeformId) : null;
+            if (activePage && selectedFf) {
+              return (
+                <FreeformElementInspector
+                  element={selectedFf}
+                  allElements={ffList}
+                  breakpoint={breakpoint}
+                  onChange={(patch) => {
+                    const updated = ffList.map((e) => (e.id === selectedFf.id ? { ...e, ...patch } : e));
+                    updatePage(activePage.id, { freeformElements: updated });
+                  }}
+                  onMoveOrder={(dir) => {
+                    const idx = ffList.findIndex((e) => e.id === selectedFf.id);
+                    const nextIdx = idx + dir;
+                    if (idx < 0 || nextIdx < 0 || nextIdx >= ffList.length) return;
+                    const reordered = arrayMove(ffList, idx, nextIdx).map((e, i) => ({ ...e, order: i }));
+                    updatePage(activePage.id, { freeformElements: reordered });
+                  }}
+                  onDuplicate={() => {
+                    const copy = cloneElementsWithFreshIds([selectedFf], 'ff')[0];
+                    copy.order = ffList.length;
+                    updatePage(activePage.id, { freeformElements: [...ffList, copy] });
+                    setSelectedFreeformId(copy.id);
+                  }}
+                  onDelete={() => {
+                    const filtered = ffList
+                      .filter((e) => e.id !== selectedFf.id && e.parentId !== selectedFf.id)
+                      .map((e, i) => ({ ...e, order: i }));
+                    updatePage(activePage.id, { freeformElements: filtered });
+                    setSelectedFreeformId(null);
+                  }}
+                  onSaveLocalComponent={async (compName) => {
+                    const localItem: CustomComponentDefinition = {
+                      id: `lcmp-${Date.now().toString(36)}`,
+                      ownerId: user?.id || 'local',
+                      name: compName,
+                      category: 'Local',
+                      schemaVersion: 1,
+                      elements: cloneElementsWithFreshIds(
+                        ffList.filter((e) => e.id === selectedFf.id || e.parentId === selectedFf.id).map((d) =>
+                          d.id === selectedFf.id ? { ...d, parentId: null } : d
+                        ),
+                        'lc'
+                      ),
+                      createdAt: new Date().toISOString(),
+                      updatedAt: new Date().toISOString(),
+                    };
+                    const nextLocals = [...((portfolio as any).localComponents || []), localItem];
+                    await apiRequest(`/portfolios/${portfolioId || portfolio.id}`, {
+                      method: 'PATCH',
+                      body: { localComponents: nextLocals },
+                    });
+                    notify('success', 'Saved to Portfolio Local Components');
+                  }}
+                />
+              );
+            }
+            return (
+              <BlockInspector
+                block={selectedBlock}
+                selectedElementPath={selectedElementPath}
+                onSelectElement={(elementPath) => setSelectedElement(elementPath)}
+                theme={portfolio.theme}
+                breakpoint={breakpoint}
+                portfolioId={portfolioId || portfolio.id}
+                onUpdateBlock={(patch) => {
+                  if (activePage && selectedBlock) {
+                    updateBlock(activePage.id, selectedBlock.id, patch);
+                  }
+                }}
+                onReorderChildList={(listPath, fromIndex, toIndex) => {
+                  if (activePage && selectedBlock) {
+                    reorderBlockChildList(activePage.id, selectedBlock.id, listPath, fromIndex, toIndex);
+                  }
+                }}
+                onDuplicateChildItem={(listPath, index) => {
+                  if (activePage && selectedBlock) {
+                    duplicateBlockChildItem(activePage.id, selectedBlock.id, listPath, index);
+                  }
+                }}
+                onRemoveChildItem={(listPath, index) => {
+                  if (activePage && selectedBlock) {
+                    removeBlockChildItem(activePage.id, selectedBlock.id, listPath, index);
+                  }
+                }}
+                onUpdateTheme={updateTheme}
+              />
+            );
+          })()}
         </aside>
       </div>
       <DragOverlay>

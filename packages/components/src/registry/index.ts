@@ -17,6 +17,7 @@ import {
   ImageGalleryBlockSchema,
   AchievementsBlockSchema,
   RichTextBlockSchema,
+  ResumeIntegrationBlockSchema,
 } from '@pagecraft/validation';
 import {
   createDefaultHeroBlock,
@@ -34,6 +35,7 @@ import {
   createDefaultImageGalleryBlock,
   createDefaultAchievementsBlock,
   createDefaultRichTextBlock,
+  createDefaultResumeIntegrationBlock,
 } from '@pagecraft/schema';
 import {
   HeroBlockView,
@@ -53,6 +55,7 @@ import {
   AchievementsBlockView,
   RichTextBlockView,
 } from '../blocks/ExtendedBlocks';
+import { ResumeIntegrationBlockView } from '../blocks/ResumeIntegrationBlock';
 import type {
   BlockCategory,
   BlockRendererProps,
@@ -90,6 +93,7 @@ function defineComponent<TBlock extends BlockSchema>(config: {
   description: string;
   category: BlockCategory;
   isAlias?: boolean;
+  isExtension?: boolean;
   defaultProps: (id: string, order?: number) => TBlock;
   schema: z.ZodTypeAny;
   renderer: React.ComponentType<BlockRendererProps<TBlock>>;
@@ -107,6 +111,7 @@ function defineComponent<TBlock extends BlockSchema>(config: {
     description: config.description,
     category: config.category,
     isAlias: config.isAlias,
+    isExtension: config.isExtension,
     defaultProps: withOrder,
     schema: config.schema,
     renderer: config.renderer,
@@ -282,12 +287,26 @@ export const COMPONENT_REGISTRY: Record<BlockType, ComponentDefinition<any>> = {
     schema: RichTextBlockSchema,
     renderer: RichTextBlockView,
   }),
+  'resume-integration': defineComponent({
+    type: 'resume-integration',
+    label: 'Resume Integration',
+    description: 'Connect an authorized Download, Online, or Embedded resume preview.',
+    category: 'integrations',
+    isExtension: true,
+    defaultProps: createDefaultResumeIntegrationBlock,
+    schema: ResumeIntegrationBlockSchema,
+    renderer: ResumeIntegrationBlockView,
+  }),
 };
 
 /**
- * Authoritative ordered list of the 14 official Pagecraft block definitions (excludes legacy alias)
+ * Authoritative ordered list of the 14 official Pagecraft block definitions (excludes legacy alias & product extensions)
  */
 export const OFFICIAL_COMPONENT_LIST: readonly ComponentDefinition[] = Object.values(
+  COMPONENT_REGISTRY
+).filter((def) => !def.isAlias && !def.isExtension);
+
+export const EXTENDED_COMPONENT_LIST: readonly ComponentDefinition[] = Object.values(
   COMPONENT_REGISTRY
 ).filter((def) => !def.isAlias);
 

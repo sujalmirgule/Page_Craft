@@ -42,10 +42,14 @@ export async function generateResumePdfBuffer(
   const accentColor = atsMode ? '#111827' : style.accentColor || '#191A16';
 
   const buffer = await new Promise<Buffer>((resolve, reject) => {
-    const margin = 46;
+    const marginMm = typeof style.marginMm === 'number' ? Math.max(8, Math.min(32, style.marginMm)) : 16;
+    const margin = Math.round(marginMm * 2.8346);
+    const sectionGapRatio =
+      typeof style.sectionGapPx === 'number' ? Math.max(0.35, Math.min(1.4, style.sectionGapPx / 20)) : 0.55;
     const doc = new PDFDocument({
       size: pageSize,
       margin,
+      bufferPages: true,
       info: {
         Title: resume.title || `${resume.content.personalInfo.fullName} Resume`,
         Author: resume.content.personalInfo.fullName || 'Pagecraft User',
@@ -61,7 +65,7 @@ export async function generateResumePdfBuffer(
     const contentWidth = doc.page.width - margin * 2;
     const bottomLimit = doc.page.height - margin - 24;
 
-    const ensureSpace = (needed = 48) => {
+    const ensureSpace = (needed = 52) => {
       if (doc.y + needed > bottomLimit) {
         doc.addPage();
         doc.y = margin;
@@ -69,8 +73,9 @@ export async function generateResumePdfBuffer(
     };
 
     const writeSectionHeading = (title: string) => {
-      ensureSpace(44);
-      doc.moveDown(0.55);
+      // Prevent orphan section headings by ensuring at least 64pt for heading + first block item
+      ensureSpace(64);
+      doc.moveDown(sectionGapRatio);
       doc
         .font(fonts.bold)
         .fontSize(Math.round(10.5 * scale))
@@ -311,6 +316,58 @@ export async function generateResumePdfBuffer(
             doc.y,
             { width: contentWidth, lineGap }
           );
+      } else if (section.type === 'publications' && resume.content.publications?.length) {
+        writeSectionHeading(section.title || 'Publications');
+        for (const pub of resume.content.publications) {
+          ensureSpace(26);
+          doc
+            .font(fonts.bold)
+            .fontSize(Math.round(9.8 * scale))
+            .fillColor('#0F172A')
+            .text(pub.title, margin, doc.y, { width: contentWidth, lineGap });
+          const sub = [pub.venue, pub.date, pub.url].filter(Boolean).join(' · ');
+          if (sub) {
+            doc.font(fonts.regular).fontSize(Math.round(8.8 * scale)).fillColor('#475569').text(sub, margin, doc.y, { width: contentWidth, lineGap });
+          }
+          if (pub.summary) {
+            doc.font(fonts.regular).fontSize(Math.round(9.2 * scale)).fillColor('#1E293B').text(pub.summary, margin, doc.y, { width: contentWidth, lineGap });
+          }
+        }
+      } else if (section.type === 'volunteer' && resume.content.volunteerExperience?.length) {
+        writeSectionHeading(section.title || 'Volunteer Experience');
+        for (const vol of resume.content.volunteerExperience) {
+          ensureSpace(26);
+          doc
+            .font(fonts.bold)
+            .fontSize(Math.round(9.8 * scale))
+            .fillColor('#0F172A')
+            .text(`${vol.role} — ${vol.organization}`, margin, doc.y, { width: contentWidth, lineGap });
+          if (vol.description) {
+            doc.font(fonts.regular).fontSize(Math.round(9.2 * scale)).fillColor('#1E293B').text(vol.description, margin, doc.y, { width: contentWidth, lineGap });
+          }
+        }
+      } else if (section.type === 'custom' && section.customContent?.trim()) {
+        writeSectionHeading(section.title || 'Additional Information');
+        doc
+          .font(fonts.regular)
+          .fontSize(Math.round(9.5 * scale))
+          .fillColor('#1E293B')
+          .text(section.customContent.trim(), margin, doc.y, { width: contentWidth, lineGap });
+      }
+    }
+
+    if (style.showPageNumbers !== false) {
+      const range = doc.bufferedPageRange();
+      for (let i = range.start; i < range.start + range.count; i++) {
+        doc.switchToPage(i);
+        doc
+          .font(fonts.regular)
+          .fontSize(8)
+          .fillColor('#64748B')
+          .text(`Page ${i + 1} of ${range.count}`, margin, doc.page.height - margin + 6, {
+            width: contentWidth,
+            align: 'right',
+          });
       }
     }
 

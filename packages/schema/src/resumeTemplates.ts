@@ -16,6 +16,8 @@ export const DEFAULT_RESUME_SECTION_ORDER: ResumeSectionConfig[] = [
   { id: 'sec-certifications', type: 'certifications', title: 'Certifications', visible: true, order: 5 },
   { id: 'sec-achievements', type: 'achievements', title: 'Achievements', visible: false, order: 6 },
   { id: 'sec-languages', type: 'languages', title: 'Languages', visible: false, order: 7 },
+  { id: 'sec-publications', type: 'publications', title: 'Publications', visible: false, order: 8 },
+  { id: 'sec-volunteer', type: 'volunteer', title: 'Volunteer Experience', visible: false, order: 9 },
 ];
 
 const BASE_RESUME_PREVIEW_CONTENT: ResumeContentData = {
@@ -489,6 +491,9 @@ export function profileToResumeContent(profile: Partial<ProfessionalProfileDocum
       name: l.name,
       proficiency: l.proficiency,
     })),
+    publications: [],
+    volunteerExperience: [],
+    customSections: [],
   };
 }
 
@@ -511,6 +516,9 @@ export function createStarterResumeContent(userName = 'Your Full Name', email = 
     certifications: [],
     achievements: [],
     languages: [],
+    publications: [],
+    volunteerExperience: [],
+    customSections: [],
   };
 }
 

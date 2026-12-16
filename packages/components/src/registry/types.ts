@@ -13,7 +13,8 @@ export type BlockCategory =
   | 'showcase'
   | 'credentials'
   | 'engagement'
-  | 'content';
+  | 'content'
+  | 'integrations';
 
 export interface ResponsiveRules {
   supportedBreakpoints: readonly BreakpointKey[];
@@ -44,6 +45,7 @@ export interface ComponentDefinition<TBlock extends BlockSchema = BlockSchema> {
   description: string;
   category: BlockCategory;
   isAlias?: boolean;
+  isExtension?: boolean;
   defaultProps: (id: string, order?: number) => TBlock;
   schema: z.ZodTypeAny;
   renderer: React.ComponentType<BlockRendererProps<TBlock>>;

@@ -7,6 +7,8 @@ import {
   Palette,
   FileText,
   UserCheck,
+  Boxes,
+  Layers,
   CreditCard,
   Globe,
   ShieldAlert,
@@ -59,12 +61,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, auth: true },
+    { to: '/portfolios/create', label: 'Portfolio', icon: Layers, auth: true },
+    { to: '/resumes', label: 'Resume', icon: FileText, auth: false },
     { to: '/profile', label: 'Profile', icon: UserCheck, auth: true },
-    { to: '/resumes', label: 'Resumes', icon: FileText, auth: false },
-    { to: '/designs', label: 'Portfolio Templates', icon: Palette, auth: false },
+    { to: '/components', label: 'My Components', icon: Boxes, auth: true },
     { to: '/showcase', label: 'Showcase', icon: Sparkles, auth: false },
+    { to: '/designs', label: 'Templates', icon: Palette, auth: false },
+    { to: '/settings/domains', label: 'Settings', icon: Globe, auth: true },
     { to: '/billing', label: 'Billing', icon: CreditCard, auth: true },
-    { to: '/settings/domains', label: 'Domains', icon: Globe, auth: true },
   ];
 
   const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';

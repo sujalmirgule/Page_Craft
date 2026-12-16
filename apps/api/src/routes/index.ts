@@ -23,5 +23,7 @@ export * from './resumes.routes.js';
 export * from './importResume.routes.js';
 export * from './sync.routes.js';
 export * from './dashboard.routes.js';
+export * from './components.routes.js';
+export * from './resumeShares.routes.js';
 
 

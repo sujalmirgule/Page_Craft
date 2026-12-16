@@ -19,6 +19,7 @@ import { Resume, type IResumeDocument } from '../models/Resume.js';
 import { ResumeVersion } from '../models/ResumeVersion.js';
 import { ImportedResumeFile } from '../models/ImportedResumeFile.js';
 import { ShowcaseEntry } from '../models/ShowcaseEntry.js';
+import { ResumeShare } from '../models/ResumeShare.js';
 import { JobRecord } from '../models/JobRecord.js';
 import { User } from '../models/User.js';
 import { getOrCreateProfileForUser } from './profile.routes.js';
@@ -389,6 +390,7 @@ export function createResumesRouter(jwtAccessSecret: string): Router {
       await Promise.all([
         ResumeVersion.deleteMany({ resumeId }),
         ShowcaseEntry.deleteMany({ resumeId }),
+        ResumeShare.updateMany({ resumeId }, { $set: { isActive: false, revokedAt: new Date() } }),
       ]);
       res.status(200).json({ success: true, data: { deleted: true } });
     } catch (err: any) {

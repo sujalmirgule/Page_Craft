@@ -110,7 +110,128 @@ export type OfficialBlockType =
   | 'achievements'
   | 'rich-text';
 
-export type BlockType = OfficialBlockType | 'header';
+export type BlockType = OfficialBlockType | 'header' | 'resume-integration';
+
+export type ResumeIntegrationMode = 'download' | 'online' | 'embedded';
+
+export interface ResumeIntegrationContent {
+  title: string;
+  mode: ResumeIntegrationMode;
+  resumeId?: string;
+  shareSlug?: string;
+  buttonLabel?: string;
+  description?: string;
+  showPageNavigation?: boolean;
+  allowFullScreen?: boolean;
+  allowDownloadInEmbed?: boolean;
+  accentColor?: string;
+}
+
+export interface ResumeIntegrationBlock extends BaseBlock {
+  type: 'resume-integration';
+  content: ResumeIntegrationContent;
+}
+
+export type FreeformElementType =
+  | 'heading'
+  | 'subheading'
+  | 'rich-text'
+  | 'paragraph'
+  | 'image'
+  | 'image-gallery'
+  | 'video-embed'
+  | 'button'
+  | 'link'
+  | 'icon'
+  | 'divider'
+  | 'spacer'
+  | 'container'
+  | 'grid'
+  | 'flex-layout'
+  | 'card'
+  | 'badge'
+  | 'social-links'
+  | 'custom-section'
+  | 'pagecraft-block';
+
+export interface FreeformStyleProperties {
+  backgroundColor?: string;
+  textColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  borderRadius?: string;
+  padding?: string;
+  margin?: string;
+  fontSize?: string;
+  fontWeight?: string;
+  textAlign?: 'left' | 'center' | 'right';
+  gap?: string;
+  flexDirection?: 'row' | 'column';
+  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch';
+  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between';
+  columns?: number;
+  width?: string;
+  height?: string;
+  shadow?: 'none' | 'sm' | 'md' | 'lg';
+}
+
+export interface FreeformElement {
+  id: string;
+  type: FreeformElementType;
+  label?: string;
+  parentId?: string | null;
+  groupId?: string | null;
+  order: number;
+  layoutMode: 'flow' | 'grid' | 'flex' | 'free';
+  position?: {
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+    zIndex?: number;
+  };
+  styles: FreeformStyleProperties;
+  responsive?: {
+    desktop?: Partial<FreeformStyleProperties>;
+    tablet?: Partial<FreeformStyleProperties>;
+    mobile?: Partial<FreeformStyleProperties>;
+  };
+  visibility?: BlockVisibilityConfig;
+  locked?: boolean;
+  content: Record<string, any>;
+  sourceComponentId?: string;
+}
+
+export interface CustomComponentDefinition {
+  id: string;
+  ownerId: string;
+  name: string;
+  description?: string;
+  category: string;
+  schemaVersion: number;
+  favorite?: boolean;
+  elements: FreeformElement[];
+  defaultStyles?: FreeformStyleProperties;
+  responsive?: Record<string, any>;
+  previewSummary?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumeShareDocument {
+  id: string;
+  userId: string;
+  resumeId: string;
+  publicSlug: string;
+  title: string;
+  allowedModes: ResumeIntegrationMode[];
+  redactionSettings: ResumeShowcaseRedaction;
+  isActive: boolean;
+  consentAcceptedAt?: string;
+  revokedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type BreakpointKey = 'desktop' | 'tablet' | 'mobile';
 
@@ -394,7 +515,8 @@ export type BlockSchema =
   | SocialLinksBlock
   | ImageGalleryBlock
   | AchievementsBlock
-  | RichTextBlock;
+  | RichTextBlock
+  | ResumeIntegrationBlock;
 
 export interface PageSchema {
   id: string;
@@ -403,7 +525,9 @@ export interface PageSchema {
   isHomePage: boolean;
   isVisible: boolean;
   seoDescription?: string;
+  editorMode?: 'blocks' | 'hybrid' | 'freeform';
   blocks: BlockSchema[];
+  freeformElements?: FreeformElement[];
 }
 
 export interface PortfolioDocument {
@@ -413,6 +537,7 @@ export interface PortfolioDocument {
   workspaceId: string;
   slug: string;
   title: string;
+  editorMode?: 'blocks' | 'hybrid' | 'freeform';
   isPublished: boolean;
   publishedAt?: string;
   customDomain?: CustomDomainConfig;
@@ -420,6 +545,7 @@ export interface PortfolioDocument {
   seo: SeoConfig;
   theme: ThemeConfig;
   navigation: NavigationConfig;
+  localComponents?: CustomComponentDefinition[];
   pages: PageSchema[];
   createdAt: string;
   updatedAt: string;
@@ -682,7 +808,10 @@ export type ResumeSectionType =
   | 'projects'
   | 'certifications'
   | 'achievements'
-  | 'languages';
+  | 'languages'
+  | 'publications'
+  | 'volunteer'
+  | 'custom';
 
 export interface ResumeSectionConfig {
   id: string;
@@ -690,6 +819,7 @@ export interface ResumeSectionConfig {
   title: string;
   visible: boolean;
   order: number;
+  customContent?: string;
 }
 
 export interface ResumeStyleConfig {
@@ -701,6 +831,11 @@ export interface ResumeStyleConfig {
   layoutMode: 'single-column' | 'two-column';
   showPhoto: boolean;
   pageSize: 'A4' | 'Letter';
+  marginMm?: number;
+  sectionGapPx?: number;
+  paragraphGapPx?: number;
+  showPageNumbers?: boolean;
+  textAlignment?: 'left' | 'justify';
 }
 
 export interface ResumeContentData {
@@ -776,6 +911,27 @@ export interface ResumeContentData {
     sourceEntryId?: string;
     name: string;
     proficiency: string;
+  }>;
+  publications?: Array<{
+    id: string;
+    title: string;
+    venue?: string;
+    date?: string;
+    url?: string;
+    summary?: string;
+  }>;
+  volunteerExperience?: Array<{
+    id: string;
+    role: string;
+    organization: string;
+    startDate?: string;
+    endDate?: string;
+    description?: string;
+  }>;
+  customSections?: Array<{
+    id: string;
+    title: string;
+    items: Array<{ id: string; heading?: string; body: string }>;
   }>;
 }
 

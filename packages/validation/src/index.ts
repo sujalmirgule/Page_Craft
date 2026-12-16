@@ -15,6 +15,7 @@ export const OfficialBlockTypeSchema = z.enum([
   'image-gallery',
   'achievements',
   'rich-text',
+  'resume-integration',
 ]);
 
 export const BlockTypeSchema = z.enum([
@@ -33,6 +34,7 @@ export const BlockTypeSchema = z.enum([
   'image-gallery',
   'achievements',
   'rich-text',
+  'resume-integration',
 ]);
 
 export const BlockStylesValidator = z.object({
@@ -311,6 +313,22 @@ export const RichTextBlockSchema = BaseBlockSchema.extend({
   }),
 });
 
+export const ResumeIntegrationBlockSchema = BaseBlockSchema.extend({
+  type: z.literal('resume-integration'),
+  content: z.object({
+    title: z.string().min(1).max(100).default('Resume'),
+    mode: z.enum(['download', 'online', 'embedded']).default('download'),
+    resumeId: z.string().max(80).optional().or(z.literal('')),
+    shareSlug: z.string().max(120).optional().or(z.literal('')),
+    buttonLabel: z.string().max(60).optional(),
+    description: z.string().max(400).optional(),
+    showPageNavigation: z.boolean().optional(),
+    allowFullScreen: z.boolean().optional(),
+    allowDownloadInEmbed: z.boolean().optional(),
+    accentColor: z.string().max(30).optional(),
+  }),
+});
+
 export const BlockSchemaValidator = z.discriminatedUnion('type', [
   HeroBlockSchema,
   HeaderBlockSchema,
@@ -327,6 +345,7 @@ export const BlockSchemaValidator = z.discriminatedUnion('type', [
   ImageGalleryBlockSchema,
   AchievementsBlockSchema,
   RichTextBlockSchema,
+  ResumeIntegrationBlockSchema,
 ]);
 
 export const PageSchemaValidator = z.object({
@@ -336,6 +355,8 @@ export const PageSchemaValidator = z.object({
   isHomePage: z.boolean(),
   isVisible: z.boolean().default(true),
   seoDescription: z.string().max(300).optional(),
+  editorMode: z.enum(['blocks', 'hybrid', 'freeform']).optional(),
+  freeformElements: z.array(z.record(z.any())).optional(),
   blocks: z.array(BlockSchemaValidator),
 });
 
@@ -378,6 +399,8 @@ export const PortfolioDocumentValidator = z.object({
       pageId: z.string(),
     })),
   }),
+  editorMode: z.enum(['blocks', 'hybrid', 'freeform']).optional(),
+  localComponents: z.array(z.record(z.any())).optional(),
   pages: z.array(PageSchemaValidator),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -571,6 +594,7 @@ export const PortfolioCreateValidator = z.object({
   workspaceId: z.string().min(1, 'Workspace ID is required'),
   title: z.string().min(1, 'Title is required').max(120),
   slug: PortfolioSlugFieldSchema,
+  editorMode: z.enum(['blocks', 'hybrid', 'freeform']).optional(),
   theme: ThemePatchValidator.optional(),
   seo: z
     .object({
@@ -584,6 +608,8 @@ export const PortfolioCreateValidator = z.object({
 export const PortfolioUpdateValidator = z.object({
   title: z.string().min(1).max(120).optional(),
   slug: PortfolioSlugFieldSchema.optional(),
+  editorMode: z.enum(['blocks', 'hybrid', 'freeform']).optional(),
+  localComponents: z.array(z.record(z.any())).max(50).optional(),
   seo: z
     .object({
       metaTitle: z.string().max(120).optional(),
@@ -634,6 +660,8 @@ export const PageUpdateValidator = z.object({
   isHomePage: z.boolean().optional(),
   isVisible: z.boolean().optional(),
   seoDescription: z.string().max(300, 'SEO description cannot exceed 300 characters').optional(),
+  editorMode: z.enum(['blocks', 'hybrid', 'freeform']).optional(),
+  freeformElements: z.array(z.record(z.any())).max(200).optional(),
 });
 
 export const PageReorderValidator = z.object({
@@ -857,6 +885,11 @@ export const ResumeStyleValidator = z.object({
   layoutMode: z.enum(['single-column', 'two-column']),
   showPhoto: z.boolean(),
   pageSize: z.enum(['A4', 'Letter']),
+  marginMm: z.number().min(8).max(32).optional(),
+  sectionGapPx: z.number().min(4).max(32).optional(),
+  paragraphGapPx: z.number().min(2).max(20).optional(),
+  showPageNumbers: z.boolean().optional(),
+  textAlignment: z.enum(['left', 'justify']).optional(),
 });
 
 export const ResumeSectionOrderItemValidator = z.object({
@@ -870,10 +903,14 @@ export const ResumeSectionOrderItemValidator = z.object({
     'certifications',
     'achievements',
     'languages',
+    'publications',
+    'volunteer',
+    'custom',
   ]),
   title: z.string().trim().min(1).max(80),
   visible: z.boolean(),
   order: z.number().int().min(0),
+  customContent: z.string().max(4000).optional(),
 });
 
 export const ResumeCreateValidator = z.object({
@@ -959,6 +996,138 @@ export const SyncApplyValidator = z.object({
     .record(z.string(), z.enum(['keep_target', 'overwrite_with_source']))
     .default({}),
   fieldsToSync: z.array(z.string().max(120)).optional(),
+});
+
+// ==========================================
+// HYBRID FREEFORM CANVAS, CUSTOM COMPONENTS, AI PORTFOLIO & RESUME SHARE VALIDATORS
+// ==========================================
+
+export const FreeformElementTypeSchema = z.enum([
+  'heading',
+  'subheading',
+  'rich-text',
+  'paragraph',
+  'image',
+  'image-gallery',
+  'video-embed',
+  'button',
+  'link',
+  'icon',
+  'divider',
+  'spacer',
+  'container',
+  'grid',
+  'flex-layout',
+  'card',
+  'badge',
+  'social-links',
+  'custom-section',
+  'pagecraft-block',
+]);
+
+export const FreeformElementValidator = z.object({
+  id: z.string().min(1).max(80),
+  type: FreeformElementTypeSchema,
+  label: z.string().max(100).optional(),
+  parentId: z.string().max(80).nullable().optional(),
+  groupId: z.string().max(80).nullable().optional(),
+  order: z.number().int().min(0),
+  layoutMode: z.enum(['flow', 'grid', 'flex', 'free']).default('flow'),
+  position: z
+    .object({
+      x: z.number().min(-2000).max(4000),
+      y: z.number().min(-2000).max(10000),
+      width: z.number().min(20).max(2400).optional(),
+      height: z.number().min(16).max(4000).optional(),
+      zIndex: z.number().int().min(0).max(999).optional(),
+    })
+    .optional(),
+  styles: z.record(z.any()).default({}),
+  responsive: z.record(z.any()).optional(),
+  visibility: BlockVisibilityValidator.optional(),
+  locked: z.boolean().optional(),
+  content: z
+    .record(z.any())
+    .default({})
+    .refine((c) => !/<script[\s>]/i.test(JSON.stringify(c)), 'Scripts are not permitted inside element content'),
+  sourceComponentId: z.string().max(80).optional(),
+});
+
+export function validateComponentTreeSafe(elements: any[]): { valid: boolean; reason?: string } {
+  if (!Array.isArray(elements) || elements.length === 0) {
+    return { valid: false, reason: 'Component must contain at least 1 element.' };
+  }
+  if (elements.length > 80) {
+    return { valid: false, reason: 'Component exceeds maximum 80 elements.' };
+  }
+  const byId = new Map<string, any>();
+  for (const el of elements) {
+    const parsed = FreeformElementValidator.safeParse(el);
+    if (!parsed.success) {
+      return { valid: false, reason: parsed.error.errors[0]?.message || 'Invalid element schema' };
+    }
+    byId.set(parsed.data.id, parsed.data);
+  }
+  for (const el of byId.values()) {
+    let depth = 0;
+    let cur = el.parentId;
+    const seen = new Set<string>([el.id]);
+    while (cur) {
+      if (seen.has(cur)) return { valid: false, reason: 'Circular parentId detected in component tree.' };
+      seen.add(cur);
+      depth += 1;
+      if (depth > 4) return { valid: false, reason: 'Component nesting depth cannot exceed 4 levels.' };
+      cur = byId.get(cur)?.parentId;
+    }
+  }
+  return { valid: true };
+}
+
+export const CustomComponentCreateValidator = z.object({
+  name: z.string().trim().min(1, 'Component name is required').max(100),
+  description: z.string().trim().max(400).optional().or(z.literal('')),
+  category: z.string().trim().min(1).max(60).default('General'),
+  favorite: z.boolean().optional().default(false),
+  elements: z
+    .array(FreeformElementValidator)
+    .min(1)
+    .max(80)
+    .refine((els) => validateComponentTreeSafe(els).valid, {
+      message: 'Component tree contains invalid schema, recursion, or nesting > 4 levels.',
+    }),
+  defaultStyles: z.record(z.any()).optional(),
+  previewSummary: z.string().max(240).optional(),
+});
+
+export const CustomComponentUpdateValidator = CustomComponentCreateValidator.partial();
+
+export const ResumeShareCreateValidator = z.object({
+  resumeId: z.string().min(1),
+  title: z.string().trim().min(2).max(120).optional(),
+  publicSlug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens')
+    .min(3)
+    .max(60)
+    .optional(),
+  allowedModes: z.array(z.enum(['download', 'online', 'embedded'])).min(1).default(['download', 'online', 'embedded']),
+  consentConfirmed: z.literal(true, {
+    errorMap: () => ({ message: 'Explicit sharing consent is required to publish a public resume link.' }),
+  }),
+  redactionSettings: z.object({
+    hideEmail: z.boolean().default(true),
+    hidePhone: z.boolean().default(true),
+    hideLocation: z.boolean().default(false),
+    hideWebsite: z.boolean().default(false),
+  }),
+});
+
+export const AiPortfolioGenerateValidator = z.object({
+  prompt: z.string().trim().min(10, 'Describe your desired portfolio in at least 10 characters').max(2000),
+  useProfile: z.boolean().default(true),
+  preferredMode: z.enum(['blocks', 'hybrid', 'freeform']).default('hybrid'),
 });
 
 

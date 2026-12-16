@@ -421,11 +421,85 @@ export const ResumeEditorPage: React.FC = () => {
                   <option value="Letter">US Letter</option>
                 </select>
               </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold">Font Size</span>
+                <select
+                  value={resume.style.fontSize}
+                  onChange={(e) =>
+                    mutateResume((p) => ({ ...p, style: { ...p.style, fontSize: e.target.value as any } }))
+                  }
+                  className="w-full rounded-lg border border-[#E7E0D0] bg-white px-2 py-1.5 text-xs"
+                >
+                  <option value="compact">Compact</option>
+                  <option value="standard">Standard</option>
+                  <option value="comfortable">Comfortable</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold">Margins ({resume.style.marginMm ?? 16}mm)</span>
+                <input
+                  type="range"
+                  min={8}
+                  max={30}
+                  value={resume.style.marginMm ?? 16}
+                  onChange={(e) =>
+                    mutateResume((p) => ({ ...p, style: { ...p.style, marginMm: Number(e.target.value) } }))
+                  }
+                  className="w-full"
+                />
+              </label>
+              <label className="space-y-1 col-span-2">
+                <span className="text-[11px] font-semibold">Section Gap ({resume.style.sectionGapPx ?? 14}px)</span>
+                <input
+                  type="range"
+                  min={6}
+                  max={28}
+                  value={resume.style.sectionGapPx ?? 14}
+                  onChange={(e) =>
+                    mutateResume((p) => ({ ...p, style: { ...p.style, sectionGapPx: Number(e.target.value) } }))
+                  }
+                  className="w-full"
+                />
+              </label>
+              <label className="col-span-2 inline-flex items-center gap-2 text-[11px] font-semibold pt-1">
+                <input
+                  type="checkbox"
+                  checked={resume.style.showPageNumbers !== false}
+                  onChange={(e) =>
+                    mutateResume((p) => ({ ...p, style: { ...p.style, showPageNumbers: e.target.checked } }))
+                  }
+                />
+                Show page numbers & headers
+              </label>
             </div>
           </div>
 
           <div className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#6B6D5E]">Sections (Order & Visibility)</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#6B6D5E]">Sections (Order & Custom)</h2>
+              <button
+                type="button"
+                onClick={() =>
+                  mutateResume((p) => ({
+                    ...p,
+                    sectionOrder: [
+                      ...p.sectionOrder,
+                      {
+                        id: `sec-custom-${Date.now().toString(36)}`,
+                        type: 'custom',
+                        title: 'Custom Section',
+                        visible: true,
+                        order: p.sectionOrder.length,
+                        customContent: 'Add custom honors, open-source contributions, or speaking notes.',
+                      },
+                    ],
+                  }))
+                }
+                className="text-[11px] font-semibold text-[#777B52] hover:underline"
+              >
+                + Custom
+              </button>
+            </div>
             <div className="space-y-1.5">
               {resume.sectionOrder.map((sec: ResumeSectionConfig, idx: number) => (
                 <div
@@ -653,15 +727,189 @@ export const ResumeEditorPage: React.FC = () => {
               className="w-full rounded-xl border border-[#E7E0D0] px-3 py-2 text-xs"
             />
           </div>
+
+          {/* Education */}
+          <div className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-editorial text-lg text-[#191A16]">Education</h2>
+              <button
+                type="button"
+                onClick={() =>
+                  mutateResume((p) => ({
+                    ...p,
+                    content: {
+                      ...p.content,
+                      education: [
+                        ...(p.content.education || []),
+                        { id: `edu-${Date.now()}`, degree: 'B.S. Computer Science', institution: 'University', endDate: '2024' },
+                      ],
+                    },
+                  }))
+                }
+                className="text-xs font-semibold text-[#777B52]"
+              >
+                + Add
+              </button>
+            </div>
+            {(resume.content.education || []).map((ed, idx) => (
+              <div key={ed.id} className="grid grid-cols-2 gap-2 text-xs border border-[#E7E0D0] rounded-xl p-2.5 bg-[#FFF8E8]/50">
+                <input
+                  value={ed.degree}
+                  onChange={(e) =>
+                    mutateResume((p) => {
+                      const list = [...(p.content.education || [])];
+                      list[idx] = { ...list[idx], degree: e.target.value };
+                      return { ...p, content: { ...p.content, education: list } };
+                    })
+                  }
+                  placeholder="Degree"
+                  className="bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                />
+                <input
+                  value={ed.institution}
+                  onChange={(e) =>
+                    mutateResume((p) => {
+                      const list = [...(p.content.education || [])];
+                      list[idx] = { ...list[idx], institution: e.target.value };
+                      return { ...p, content: { ...p.content, education: list } };
+                    })
+                  }
+                  placeholder="Institution"
+                  className="bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                />
+              </div>
+            ))}
+          </div>
+
+          {/* Publications & Volunteer Experience & Custom Sections */}
+          <div className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-editorial text-lg text-[#191A16]">Publications & Volunteer</h2>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    mutateResume((p) => ({
+                      ...p,
+                      sectionOrder: p.sectionOrder.map((s) => (s.type === 'publications' ? { ...s, visible: true } : s)),
+                      content: {
+                        ...p.content,
+                        publications: [...(p.content.publications || []), { id: `pub-${Date.now()}`, title: 'Publication Title', venue: 'Journal / Conference', date: '2025' }],
+                      },
+                    }))
+                  }
+                  className="text-xs font-semibold text-[#777B52]"
+                >
+                  + Publication
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    mutateResume((p) => ({
+                      ...p,
+                      sectionOrder: p.sectionOrder.map((s) => (s.type === 'volunteer' ? { ...s, visible: true } : s)),
+                      content: {
+                        ...p.content,
+                        volunteerExperience: [...(p.content.volunteerExperience || []), { id: `vol-${Date.now()}`, role: 'Mentor', organization: 'Community Org', startDate: '2024' }],
+                      },
+                    }))
+                  }
+                  className="text-xs font-semibold text-[#777B52]"
+                >
+                  + Volunteer
+                </button>
+              </div>
+            </div>
+            {(resume.content.publications || []).map((pub, idx) => (
+              <div key={pub.id} className="grid grid-cols-2 gap-2 text-xs border border-[#E7E0D0] rounded-xl p-2 bg-[#FFF8E8]/50">
+                <input
+                  value={pub.title}
+                  onChange={(e) =>
+                    mutateResume((p) => {
+                      const list = [...(p.content.publications || [])];
+                      list[idx] = { ...list[idx], title: e.target.value };
+                      return { ...p, content: { ...p.content, publications: list } };
+                    })
+                  }
+                  className="bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                />
+                <input
+                  value={pub.venue || ''}
+                  onChange={(e) =>
+                    mutateResume((p) => {
+                      const list = [...(p.content.publications || [])];
+                      list[idx] = { ...list[idx], venue: e.target.value };
+                      return { ...p, content: { ...p.content, publications: list } };
+                    })
+                  }
+                  className="bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                />
+              </div>
+            ))}
+            {(resume.content.volunteerExperience || []).map((v, idx) => (
+              <div key={v.id} className="grid grid-cols-2 gap-2 text-xs border border-[#E7E0D0] rounded-xl p-2 bg-[#FFF8E8]/50">
+                <input
+                  value={v.role}
+                  onChange={(e) =>
+                    mutateResume((p) => {
+                      const list = [...(p.content.volunteerExperience || [])];
+                      list[idx] = { ...list[idx], role: e.target.value };
+                      return { ...p, content: { ...p.content, volunteerExperience: list } };
+                    })
+                  }
+                  className="bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                />
+                <input
+                  value={v.organization}
+                  onChange={(e) =>
+                    mutateResume((p) => {
+                      const list = [...(p.content.volunteerExperience || [])];
+                      list[idx] = { ...list[idx], organization: e.target.value };
+                      return { ...p, content: { ...p.content, volunteerExperience: list } };
+                    })
+                  }
+                  className="bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                />
+              </div>
+            ))}
+            {resume.sectionOrder
+              .filter((s) => s.type === 'custom')
+              .map((sec) => (
+                <div key={sec.id} className="space-y-1.5 border border-[#E7E0D0] rounded-xl p-2.5 bg-[#FFF8E8]/50 text-xs">
+                  <input
+                    value={sec.title}
+                    onChange={(e) =>
+                      mutateResume((p) => ({
+                        ...p,
+                        sectionOrder: p.sectionOrder.map((x) => (x.id === sec.id ? { ...x, title: e.target.value } : x)),
+                      }))
+                    }
+                    className="w-full font-semibold bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                  />
+                  <textarea
+                    rows={2}
+                    value={sec.customContent || ''}
+                    onChange={(e) =>
+                      mutateResume((p) => ({
+                        ...p,
+                        sectionOrder: p.sectionOrder.map((x) => (x.id === sec.id ? { ...x, customContent: e.target.value } : x)),
+                      }))
+                    }
+                    className="w-full bg-white rounded-lg border border-[#E7E0D0] px-2 py-1"
+                  />
+                </div>
+              ))}
+          </div>
         </section>
 
-        {/* Right Live Preview */}
+        {/* Right Live Paginated Preview */}
         <main className="lg:col-span-5 bg-[#EFE8D6] rounded-3xl border border-[#E7E0D0] p-4 sm:p-6 overflow-y-auto max-h-[calc(100vh-6rem)]">
           <ResumeRenderer
             templateId={resume.templateId}
             style={resume.style}
             sectionOrder={resume.sectionOrder}
             content={resume.content}
+            paginated
           />
         </main>
       </div>

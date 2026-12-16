@@ -13,6 +13,7 @@ import {
   RADIUS_MAP,
 } from '@pagecraft/theme-engine';
 import { getComponentDefinition } from '../registry';
+import { FreeformCanvasRenderer } from './FreeformCanvasRenderer';
 
 export interface BlockFallbackProps {
   reason: 'unsupported' | 'invalid' | 'runtime-error';
@@ -228,24 +229,34 @@ export const DynamicPageRenderer: React.FC<DynamicPageRendererProps> = ({
   renderFallback,
 }) => {
   const orderedBlocks = [...page.blocks].sort((a, b) => a.order - b.order);
+  const freeformElements = Array.isArray(page.freeformElements) ? page.freeformElements : [];
 
   return (
     <div data-page-id={page.id} data-page-slug={page.slug} data-breakpoint={breakpoint}>
-      {orderedBlocks.length === 0 ? (
+      {orderedBlocks.length === 0 && freeformElements.length === 0 ? (
         <div className="max-w-4xl mx-auto px-6 py-16 text-center text-sm opacity-60">
-          This page has no blocks yet.
+          This page has no blocks or canvas elements yet.
         </div>
       ) : (
-        orderedBlocks.map((block, index) => (
-          <DynamicBlockRenderer
-            key={block?.id || `block-idx-${index}`}
-            block={block}
-            theme={theme}
-            breakpoint={breakpoint}
-            showHidden={showHidden}
-            renderFallback={renderFallback}
-          />
-        ))
+        <>
+          {orderedBlocks.map((block, index) => (
+            <DynamicBlockRenderer
+              key={block?.id || `block-idx-${index}`}
+              block={block}
+              theme={theme}
+              breakpoint={breakpoint}
+              showHidden={showHidden}
+              renderFallback={renderFallback}
+            />
+          ))}
+          {freeformElements.length > 0 && (
+            <FreeformCanvasRenderer
+              elements={freeformElements}
+              breakpoint={breakpoint}
+              theme={theme}
+            />
+          )}
+        </>
       )}
     </div>
   );

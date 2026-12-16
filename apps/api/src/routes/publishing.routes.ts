@@ -5,7 +5,10 @@ import { DomainRecord } from '../models/DomainRecord.js';
 import { Analytics } from '../models/Analytics.js';
 import { AnalyticsEvent } from '../models/AnalyticsEvent.js';
 import { recordPortfolioSnapshot } from './versioning.routes.js';
-import type { IPortfolioDocument } from '../models/Portfolio.js';
+import { Portfolio, type IPortfolioDocument } from '../models/Portfolio.js';
+import { Resume } from '../models/Resume.js';
+import { ResumeShare } from '../models/ResumeShare.js';
+import { generateResumePdfBuffer } from '../services/resumePdf.js';
 import type { PortfolioDocument } from '@pagecraft/types';
 
 function deepClonePortfolioSnapshot(portfolio: IPortfolioDocument): PortfolioDocument {
@@ -18,6 +21,7 @@ function deepClonePortfolioSnapshot(portfolio: IPortfolioDocument): PortfolioDoc
       workspaceId: raw.workspaceId?.toString?.() ?? String(raw.workspaceId),
       slug: raw.slug,
       title: raw.title,
+      editorMode: raw.editorMode ?? 'blocks',
       isPublished: true,
       publishedAt: new Date().toISOString(),
       ...(raw.customDomain?.verified ? { customDomain: raw.customDomain } : {}),
@@ -324,6 +328,89 @@ export function createPublicPortfolioRouter(): Router {
       res.status(200).send(xml);
     } catch {
       res.status(500).send('');
+    }
+  });
+
+  // GET /api/v1/public/resumes/:shareSlug — Public Online / Embedded redacted resume snapshot
+  router.get('/resumes/:shareSlug', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const shareSlug = String(req.params.shareSlug || '').toLowerCase().trim();
+      const share = await ResumeShare.findOne({ publicSlug: shareSlug, isActive: true });
+      if (!share) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'RESUME_SHARE_NOT_FOUND', message: 'Resume link is private, expired, or revoked.' },
+        });
+        return;
+      }
+
+      const underlying = await Resume.findById(share.resumeId).select('_id');
+      if (!underlying) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'RESUME_SHARE_NOT_FOUND', message: 'Connected resume is no longer available.' },
+        });
+        return;
+      }
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({
+        success: true,
+        data: {
+          shareSlug: share.publicSlug,
+          title: share.title,
+          allowedModes: share.allowedModes,
+          snapshot: share.versionSnapshot,
+        },
+        meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: { code: 'PUBLIC_RESUME_ERROR', message: err.message } });
+    }
+  });
+
+  // GET /api/v1/public/resumes/:shareSlug/pdf — Public Download PDF built strictly from redacted snapshot
+  router.get('/resumes/:shareSlug/pdf', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const shareSlug = String(req.params.shareSlug || '').toLowerCase().trim();
+      const share = await ResumeShare.findOne({ publicSlug: shareSlug, isActive: true });
+      if (!share || !share.allowedModes.includes('download')) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'RESUME_SHARE_NOT_FOUND', message: 'Resume PDF download is private or revoked.' },
+        });
+        return;
+      }
+
+      const underlying = await Resume.findById(share.resumeId).select('_id');
+      if (!underlying) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'RESUME_SHARE_NOT_FOUND', message: 'Connected resume no longer exists.' },
+        });
+        return;
+      }
+
+      const atsMode = req.query.ats === 'true';
+      const { buffer } = await generateResumePdfBuffer(
+        {
+          id: share.resumeId.toString(),
+          userId: share.userId.toString(),
+          ...share.versionSnapshot,
+          isPrivate: false,
+          syncStatus: { linkedToProfile: false, customizedFields: [], pendingConflicts: [] },
+          createdAt: share.createdAt.toISOString(),
+          updatedAt: share.updatedAt.toISOString(),
+        } as any,
+        { atsMode }
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Disposition', `attachment; filename="${share.publicSlug}.pdf"`);
+      res.status(200).send(buffer);
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: { code: 'PUBLIC_RESUME_PDF_ERROR', message: err.message } });
     }
   });
 

@@ -24,6 +24,9 @@ import { OnboardingPage } from './pages/OnboardingPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ResumeTemplatesPage } from './pages/ResumeTemplatesPage';
 import { ResumeEditorPage } from './pages/ResumeEditorPage';
+import { PortfolioCreatePage } from './pages/PortfolioCreatePage';
+import { MyComponentsPage } from './pages/MyComponentsPage';
+import { PublicResumePage } from './pages/PublicResumePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -80,6 +83,7 @@ export const App: React.FC = () => {
             <Route path="/showcase" element={<ShowcasePage />} />
             <Route path="/designs" element={<DesignsPage />} />
             <Route path="/resumes/templates" element={<ResumeTemplatesPage />} />
+            <Route path="/r/:shareSlug" element={<PublicResumePage />} />
             <Route path="/p/:slug" element={<PublicPortfolioPage />} />
             <Route path="/p/:slug/:pageSlug" element={<PublicPortfolioPage />} />
 
@@ -112,6 +116,22 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute>
                   <ResumeEditorPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/portfolios/create"
+              element={
+                <ProtectedRoute>
+                  <PortfolioCreatePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/components"
+              element={
+                <ProtectedRoute>
+                  <MyComponentsPage />
                 </ProtectedRoute>
               }
             />

@@ -28,6 +28,9 @@ import {
   transcribeSpeechWithGroq,
   AiUpstreamError,
 } from '../services/ai.js';
+import { generateAiPortfolioDraftFromPrompt } from '../services/resumeAi.js';
+import { ProfessionalProfile } from '../models/ProfessionalProfile.js';
+import { AiPortfolioGenerateValidator } from '@pagecraft/validation';
 import { getPlanEntitlements, ProviderNotConfiguredError } from '../services/entitlements.js';
 import type { BlockType, OfficialBlockType } from '@pagecraft/types';
 
@@ -748,6 +751,44 @@ export function createAiRouter(jwtAccessSecret: string): Router {
         });
       } catch (err: any) {
         sendAiError(res, err, 'AI_CRITIQUE_ERROR');
+      }
+    }
+  );
+
+  // POST /api/v1/ai/portfolios/generate-draft — Generate canonical portfolio draft from prompt + verified Profile
+  router.post(
+    '/portfolios/generate-draft',
+    aiRateLimiter,
+    validateBody(AiPortfolioGenerateValidator),
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const quota = await enforceAiQuota(req.user!.id);
+        if (!quota.allowed) {
+          res.status(402).json({
+            success: false,
+            error: {
+              code: 'AI_QUOTA_EXCEEDED',
+              message: `Monthly AI quota reached (${quota.used}/${quota.limit}).`,
+            },
+          });
+          return;
+        }
+
+        const profile = req.body.useProfile ? await ProfessionalProfile.findOne({ userId: req.user!.id }) : null;
+        const draft = await generateAiPortfolioDraftFromPrompt({
+          prompt: req.body.prompt,
+          preferredMode: req.body.preferredMode,
+          profile,
+        });
+        await User.findByIdAndUpdate(req.user!.id, { $inc: { aiRequestsThisMonth: 1 } });
+
+        res.status(200).json({
+          success: true,
+          data: draft,
+          meta: { timestamp: new Date().toISOString(), version: '1.0.0' },
+        });
+      } catch (err: any) {
+        sendAiError(res, err, 'AI_PORTFOLIO_DRAFT_ERROR');
       }
     }
   );

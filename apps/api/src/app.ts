@@ -27,6 +27,8 @@ import { createResumesRouter } from './routes/resumes.routes.js';
 import { createImportResumeRouter } from './routes/importResume.routes.js';
 import { createSyncRouter } from './routes/sync.routes.js';
 import { createDashboardRouter } from './routes/dashboard.routes.js';
+import { createComponentsRouter } from './routes/components.routes.js';
+import { createResumeSharesRouter } from './routes/resumeShares.routes.js';
 
 export interface AppOptions {
   allowedOrigins?: string;
@@ -180,6 +182,8 @@ export function createApp(options: string | AppOptions = 'http://localhost:3000'
   app.use('/api/v1/import-resume', createImportResumeRouter(jwtAccessSecret));
   app.use('/api/v1/sync', createSyncRouter(jwtAccessSecret));
   app.use('/api/v1/dashboard', createDashboardRouter(jwtAccessSecret));
+  app.use('/api/v1/components', createComponentsRouter(jwtAccessSecret));
+  app.use('/api/v1/resume-shares', createResumeSharesRouter(jwtAccessSecret));
 
   // 404 Handler
   app.use((req: Request, res: Response) => {

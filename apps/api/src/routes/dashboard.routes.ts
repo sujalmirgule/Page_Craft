@@ -5,6 +5,8 @@ import { Portfolio } from '../models/Portfolio.js';
 import { Resume } from '../models/Resume.js';
 import { ImportedResumeFile } from '../models/ImportedResumeFile.js';
 import { SyncAuditEvent } from '../models/SyncAuditEvent.js';
+import { CustomComponent } from '../models/CustomComponent.js';
+import { ResumeShare } from '../models/ResumeShare.js';
 import { User } from '../models/User.js';
 import { getOrCreateProfileForUser } from './profile.routes.js';
 import { buildRealDashboardRecommendations } from '../services/resumeAi.js';
@@ -26,7 +28,7 @@ export function createDashboardRouter(jwtAccessSecret: string): Router {
         portfolioFilter.ownerId = userId;
       }
 
-      const [user, profile, portfolios, resumes, recentImports, recentSyncEvents] = await Promise.all([
+      const [user, profile, portfolios, resumes, recentImports, recentSyncEvents, componentsCount, activeSharesCount] = await Promise.all([
         User.findById(userId),
         getOrCreateProfileForUser(userId),
         Portfolio.find(portfolioFilter).sort({ updatedAt: -1 }).limit(12),
@@ -39,6 +41,8 @@ export function createDashboardRouter(jwtAccessSecret: string): Router {
           .sort({ createdAt: -1 })
           .limit(5)
           .select('_id direction targetType appliedFields rolledBackAt createdAt'),
+        CustomComponent.countDocuments({ ownerId: userId }),
+        ResumeShare.countDocuments({ userId, isActive: true }),
       ]);
 
       const completeness = computeProfileCompleteness(profile.toObject() as any);
@@ -73,7 +77,10 @@ export function createDashboardRouter(jwtAccessSecret: string): Router {
           metrics: {
             portfoliosCount: portfolios.length,
             publishedPortfoliosCount,
+            draftPortfoliosCount: portfolios.length - publishedPortfoliosCount,
             resumesCount: resumes.length,
+            componentsCount,
+            activeSharesCount,
             pendingImportsCount: recentImports.filter((i) => i.status === 'pending_review').length,
           },
           recentPortfolios: portfolios.slice(0, 4).map((p) => ({

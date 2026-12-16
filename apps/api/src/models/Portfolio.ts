@@ -25,6 +25,8 @@ export interface IPortfolioDocument extends Document {
   theme: ThemeConfig;
   navigation: NavigationConfig;
   pages: PageSchema[];
+  editorMode?: 'blocks' | 'hybrid' | 'freeform';
+  localComponents?: any[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -63,6 +65,7 @@ const BlockSubSchema = new Schema(
         'image-gallery',
         'achievements',
         'rich-text',
+        'resume-integration',
       ],
       required: [true, 'Block type is required'],
     },
@@ -152,6 +155,15 @@ const PageSubSchema = new Schema(
     },
     blocks: {
       type: [BlockSubSchema],
+      default: [],
+    },
+    editorMode: {
+      type: String,
+      enum: ['blocks', 'hybrid', 'freeform'],
+      default: 'blocks',
+    },
+    freeformElements: {
+      type: [Schema.Types.Mixed] as any,
       default: [],
     },
   },
@@ -254,6 +266,15 @@ const PortfolioSchema = new Schema<IPortfolioDocument, IPortfolioModel>(
     },
     pages: {
       type: [PageSubSchema],
+      default: [],
+    },
+    editorMode: {
+      type: String,
+      enum: ['blocks', 'hybrid', 'freeform'],
+      default: 'blocks',
+    },
+    localComponents: {
+      type: [Schema.Types.Mixed] as any,
       default: [],
     },
   },

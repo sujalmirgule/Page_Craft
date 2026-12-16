@@ -242,13 +242,19 @@ export const DashboardPage: React.FC = () => {
             >
               <FileText className="w-3.5 h-3.5 text-[#777B52]" /> New Resume
             </Link>
+            <Link
+              to="/portfolios/create"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#777B52] text-[#777B52] hover:bg-[#777B52] hover:text-[#FFF8E8] text-xs font-semibold transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Freeform / AI Portfolio
+            </Link>
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold shadow-sm transition-colors"
             >
               <Plus className="w-4 h-4" />
-              <span>New Portfolio</span>
+              <span>Quick Portfolio</span>
             </button>
           </div>
         </div>
@@ -289,15 +295,15 @@ export const DashboardPage: React.FC = () => {
               <div className="text-[11px] text-[#6B6D5E]">Private by default</div>
             </Link>
             <Link
-              to="/profile"
+              to="/components"
               className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-1 hover:border-[#777B52] transition-colors"
             >
               <div className="flex items-center justify-between text-xs text-[#6B6D5E]">
-                <span>Resume Import</span>
+                <span>My Components</span>
                 <FileUp className="w-4 h-4 text-[#777B52]" />
               </div>
-              <div className="text-sm font-semibold text-[#191A16] pt-1">Upload PDF / DOCX</div>
-              <div className="text-[11px] text-[#6B6D5E]">Digital + Scanned OCR extraction</div>
+              <div className="text-2xl font-bold text-[#191A16]">{summary.metrics.componentsCount ?? 0}</div>
+              <div className="text-[11px] text-[#6B6D5E]">Reusable custom library</div>
             </Link>
           </div>
         )}

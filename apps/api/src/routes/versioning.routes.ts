@@ -23,6 +23,8 @@ function toPlainPortfolioDoc(portfolio: IPortfolioDocument): PortfolioDocument {
     workspaceId: raw.workspaceId?.toString?.() ?? String(raw.workspaceId),
     slug: raw.slug,
     title: raw.title,
+    editorMode: raw.editorMode ?? 'blocks',
+    localComponents: Array.isArray(raw.localComponents) ? raw.localComponents : [],
     isPublished: Boolean(raw.isPublished),
     ...(raw.publishedAt ? { publishedAt: new Date(raw.publishedAt).toISOString() } : {}),
     settings: raw.settings ?? { allowSearchIndexing: true },
@@ -78,6 +80,8 @@ const CreateSnapshotValidator = z.object({
 
 const AutosaveValidator = z.object({
   title: z.string().min(1).max(120).optional(),
+  editorMode: z.enum(['blocks', 'hybrid', 'freeform']).optional(),
+  localComponents: z.array(z.record(z.any())).max(50).optional(),
   pages: z.array(PageSchemaValidator).min(1).optional(),
   navigation: z
     .object({
@@ -241,7 +245,7 @@ export function registerVersioningRoutes(router: Router): void {
           return;
         }
 
-        const { title, pages, navigation, theme, seo, settings, createCheckpoint, expectedUpdatedAt } = req.body;
+        const { title, editorMode, localComponents, pages, navigation, theme, seo, settings, createCheckpoint, expectedUpdatedAt } = req.body;
 
         if (expectedUpdatedAt && portfolio.updatedAt) {
           const clientMs = new Date(expectedUpdatedAt).getTime();
@@ -260,6 +264,11 @@ export function registerVersioningRoutes(router: Router): void {
         }
 
         if (title !== undefined) portfolio.title = title.trim();
+        if (editorMode !== undefined) portfolio.editorMode = editorMode;
+        if (localComponents !== undefined) {
+          portfolio.localComponents = localComponents;
+          portfolio.markModified('localComponents');
+        }
         if (pages !== undefined) {
           portfolio.pages = pages;
           portfolio.markModified('pages');

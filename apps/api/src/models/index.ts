@@ -23,3 +23,5 @@ export * from './Resume.js';
 export * from './ResumeVersion.js';
 export * from './ImportedResumeFile.js';
 export * from './SyncAuditEvent.js';
+export * from './CustomComponent.js';
+export * from './ResumeShare.js';

@@ -50,6 +50,7 @@ import {
 } from './inspector/granularSchema';
 import { ElementStyleControls } from './inspector/ElementStyleControls';
 import { ElementContentEditor } from './inspector/ElementContentEditor';
+import { ResumeIntegrationInspector } from './ResumeIntegrationInspector';
 
 interface BlockInspectorProps {
   block: BlockSchema | null;
@@ -274,6 +275,14 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
 
   const renderSectionStructure = () => {
     if (!block) return null;
+    if (block.type === 'resume-integration') {
+      return (
+        <ResumeIntegrationInspector
+          block={block as any}
+          onUpdateContent={updateContent}
+        />
+      );
+    }
     const structure = getBlockStructure(block);
     const kind = getCanonicalBlockType(block.type);
     const c = ((block as any).content || {}) as Record<string, any>;
