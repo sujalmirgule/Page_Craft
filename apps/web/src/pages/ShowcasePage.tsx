@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { BreakpointKey } from '@pagecraft/types';
 import { DynamicPortfolioRenderer } from '@pagecraft/components';
+import { ResumeRenderer } from '../components/ResumeRenderer';
 import { BREAKPOINT_CONFIG } from '@pagecraft/theme-engine';
 import { AppShell } from '../components/AppShell';
 import { apiRequest } from '../lib/api';
@@ -27,6 +28,7 @@ export const ShowcasePage: React.FC = () => {
   const { user, activeWorkspaceId } = useAuthStore();
   const { notify } = useToast();
 
+  const [entryTypeFilter, setEntryTypeFilter] = useState<'all' | 'portfolio' | 'resume'>('all');
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('featured');
@@ -42,10 +44,22 @@ export const ShowcasePage: React.FC = () => {
   const [submitSummary, setSubmitSummary] = useState('');
   const [submitCategory, setSubmitCategory] = useState('software-engineer');
 
+  const [resumeSubmitOpen, setResumeSubmitOpen] = useState(false);
+  const [submitResumeId, setSubmitResumeId] = useState('');
+  const [resumeTitle, setResumeTitle] = useState('');
+  const [resumeSummary, setResumeSummary] = useState('');
+  const [resumeCategory, setResumeCategory] = useState('software-engineer');
+  const [hideEmail, setHideEmail] = useState(true);
+  const [hidePhone, setHidePhone] = useState(true);
+  const [hideLocation, setHideLocation] = useState(false);
+  const [hideWebsite, setHideWebsite] = useState(false);
+  const [consentConfirmed, setConsentConfirmed] = useState(false);
+
   const entriesQuery = useQuery({
-    queryKey: ['showcase', category, search, sort, featuredOnly],
+    queryKey: ['showcase', entryTypeFilter, category, search, sort, featuredOnly],
     queryFn: () => {
       const params = new URLSearchParams({
+        type: entryTypeFilter,
         category,
         search,
         sort,
@@ -58,7 +72,7 @@ export const ShowcasePage: React.FC = () => {
   const detailQuery = useQuery({
     queryKey: ['showcase-detail', selectedId],
     queryFn: () =>
-      apiRequest<{ entry: any; comments: any[]; snapshot?: any }>(`/showcase/${selectedId}`, {
+      apiRequest<{ entry: any; comments: any[]; snapshot?: any; resumeSnapshot?: any }>(`/showcase/${selectedId}`, {
         skipAuthRetry: true,
       }),
     enabled: Boolean(selectedId),
@@ -68,6 +82,12 @@ export const ShowcasePage: React.FC = () => {
     queryKey: ['my-portfolios-showcase', activeWorkspaceId],
     queryFn: () => apiRequest<any[]>('/portfolios'),
     enabled: Boolean(user && submitOpen),
+  });
+
+  const myResumesQuery = useQuery({
+    queryKey: ['my-resumes-showcase'],
+    queryFn: () => apiRequest<any[]>('/resumes'),
+    enabled: Boolean(user && resumeSubmitOpen),
   });
 
   const handleLike = async (entryId: string) => {
@@ -128,6 +148,42 @@ export const ShowcasePage: React.FC = () => {
     }
   };
 
+  const handleSubmitResume = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiRequest('/showcase/resumes', {
+        method: 'POST',
+        body: {
+          resumeId: submitResumeId,
+          title: resumeTitle,
+          summary: resumeSummary,
+          category: resumeCategory,
+          tags: [],
+          consentConfirmed,
+          redaction: { hideEmail, hidePhone, hideLocation, hideWebsite },
+        },
+      });
+      notify('success', 'Resume published to Showcase (Redacted)');
+      setResumeSubmitOpen(false);
+      setConsentConfirmed(false);
+      setResumeSummary('');
+      await entriesQuery.refetch();
+    } catch (err: any) {
+      notify('error', 'Resume Showcase submission failed', err?.message);
+    }
+  };
+
+  const handleWithdrawResume = async (entryId: string) => {
+    try {
+      await apiRequest(`/showcase/resumes/${entryId}`, { method: 'DELETE' });
+      notify('success', 'Withdrawn from Showcase', 'Resume returned to private-only status.');
+      if (selectedId === entryId) setSelectedId(null);
+      await entriesQuery.refetch();
+    } catch (err: any) {
+      notify('error', 'Withdraw failed', err?.message);
+    }
+  };
+
   const entries = entriesQuery.data || [];
 
   return (
@@ -136,22 +192,51 @@ export const ShowcasePage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="font-editorial text-3xl sm:text-4xl text-[#191A16]">
-              Portfolio Showcase
+              Community Showcase
             </h1>
             <p className="text-xs text-[#4D4F40] mt-1">
-              Discover live published portfolios from the Pagecraft community alongside Pagecraft-curated examples. Architecturally separate from Reusable Designs.
+              Discover live published portfolios alongside opt-in, contact-redacted public Resumes. Personal Resumes stay private unless explicitly submitted.
             </p>
           </div>
           {user && (
-            <button
-              type="button"
-              data-testid="showcase-submit-open"
-              onClick={() => setSubmitOpen(true)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold shadow-sm shrink-0"
-            >
-              <Plus className="w-4 h-4" /> Submit Published Site
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setResumeSubmitOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#777B52] text-[#777B52] hover:bg-[#777B52] hover:text-[#FFF8E8] text-xs font-semibold shrink-0 transition-colors"
+              >
+                <Plus className="w-4 h-4" /> Submit Redacted Resume
+              </button>
+              <button
+                type="button"
+                data-testid="showcase-submit-open"
+                onClick={() => setSubmitOpen(true)}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold shadow-sm shrink-0"
+              >
+                <Plus className="w-4 h-4" /> Submit Published Site
+              </button>
+            </div>
           )}
+        </div>
+
+        {/* Showcase Type Tabs */}
+        <div className="flex items-center gap-2 border-b border-[#E7E0D0] pb-2.5">
+          {[
+            { id: 'all', label: 'All Showcase' },
+            { id: 'portfolio', label: 'Portfolio Showcase' },
+            { id: 'resume', label: 'Resume Showcase' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setEntryTypeFilter(t.id as any)}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                entryTypeFilter === t.id ? 'bg-[#777B52] text-[#FFF8E8]' : 'text-[#4D4F40] hover:bg-[#F5EFE0]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         {/* Filters */}
@@ -315,13 +400,25 @@ export const ShowcasePage: React.FC = () => {
                     >
                       <Eye className="w-3.5 h-3.5" /> Preview
                     </button>
-                    <Link
-                      to={`/p/${entry.slug}`}
-                      className="inline-flex items-center gap-1 font-semibold text-[#777B52] hover:underline"
-                    >
-                      <span>Open Live</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </Link>
+                    {entry.entryType === 'resume' ? (
+                      user && String(entry.authorId) === String(user.id) && (
+                        <button
+                          type="button"
+                          onClick={() => void handleWithdrawResume(entry._id)}
+                          className="font-semibold text-rose-700 hover:underline"
+                        >
+                          Withdraw
+                        </button>
+                      )
+                    ) : (
+                      <Link
+                        to={`/p/${entry.slug}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#777B52] hover:underline"
+                      >
+                        <span>Open Live</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </Link>
+                    )}
                   </div>
                 </div>
               </article>
@@ -371,7 +468,16 @@ export const ShowcasePage: React.FC = () => {
                   </Link>
                 </div>
                 <div className="flex-1 overflow-y-auto bg-[#EAE2CE] p-4 flex justify-center">
-                  {detailQuery.data.snapshot ? (
+                  {detailQuery.data.resumeSnapshot ? (
+                    <div className="w-full max-w-3xl h-fit">
+                      <ResumeRenderer
+                        templateId={detailQuery.data.resumeSnapshot.templateId}
+                        style={detailQuery.data.resumeSnapshot.style}
+                        sectionOrder={detailQuery.data.resumeSnapshot.sectionOrder}
+                        content={detailQuery.data.resumeSnapshot.content}
+                      />
+                    </div>
+                  ) : detailQuery.data.snapshot ? (
                     <div
                       className="w-full rounded-2xl border border-[#D8CBB1] shadow-editorial-lg overflow-hidden h-fit"
                       style={{
@@ -530,6 +636,113 @@ export const ShowcasePage: React.FC = () => {
                 className="w-full py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold"
               >
                 Submit to Showcase
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Submit Resume Consent & Contact Redaction Modal */}
+        {resumeSubmitOpen && (
+          <div className="fixed inset-0 z-50 bg-[#191A16]/55 backdrop-blur-sm flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSubmitResume}
+              className="w-full max-w-md rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4 shadow-2xl"
+            >
+              <div className="flex justify-between items-center border-b border-[#E7E0D0] pb-2">
+                <h2 className="font-editorial text-2xl text-[#191A16]">Submit Resume to Showcase</h2>
+                <button
+                  type="button"
+                  onClick={() => setResumeSubmitOpen(false)}
+                  className="text-xs text-[#4D4F40]"
+                >
+                  Close
+                </button>
+              </div>
+              <p className="text-[11px] text-[#4D4F40]">
+                Resumes are private by default. Submitting publishes a contact-redacted copy that you can withdraw anytime.
+              </p>
+              <select
+                required
+                value={submitResumeId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSubmitResumeId(id);
+                  const found = (myResumesQuery.data || []).find((r) => r.id === id);
+                  if (found && !resumeTitle) setResumeTitle(found.title);
+                }}
+                className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]"
+              >
+                <option value="">Select private resume...</option>
+                {(myResumesQuery.data || []).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.title} ({r.templateId})
+                  </option>
+                ))}
+              </select>
+              <input
+                required
+                minLength={2}
+                value={resumeTitle}
+                onChange={(e) => setResumeTitle(e.target.value)}
+                placeholder="Public showcase title"
+                className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]"
+              />
+              <textarea
+                required
+                minLength={10}
+                rows={2}
+                value={resumeSummary}
+                onChange={(e) => setResumeSummary(e.target.value)}
+                placeholder="Short summary for recruiters & community..."
+                className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]"
+              />
+              <select
+                value={resumeCategory}
+                onChange={(e) => setResumeCategory(e.target.value)}
+                className="w-full rounded-xl border border-[#E7E0D0] bg-[#FFF8E8]/60 px-3 py-2 text-xs text-[#191A16]"
+              >
+                <option value="software-engineer">Software Engineer</option>
+                <option value="designer">Designer</option>
+                <option value="product-manager">Product Manager</option>
+                <option value="student">Student</option>
+                <option value="other">Other</option>
+              </select>
+              <div className="rounded-2xl border border-[#E7E0D0] bg-[#FAF7EE] p-3 space-y-1.5 text-xs">
+                <div className="font-semibold text-[#191A16]">Privacy & Contact Redaction</div>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={hideEmail} onChange={(e) => setHideEmail(e.target.checked)} />
+                  Redact Email Address
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={hidePhone} onChange={(e) => setHidePhone(e.target.checked)} />
+                  Redact Phone Number
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={hideLocation} onChange={(e) => setHideLocation(e.target.checked)} />
+                  Redact City / Location
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={hideWebsite} onChange={(e) => setHideWebsite(e.target.checked)} />
+                  Redact Personal Website
+                </label>
+              </div>
+              <label className="flex items-start gap-2 text-[11px] text-[#191A16]">
+                <input
+                  type="checkbox"
+                  required
+                  checked={consentConfirmed}
+                  onChange={(e) => setConsentConfirmed(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  I explicitly consent to making this redacted resume preview visible on the public Pagecraft Showcase.
+                </span>
+              </label>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-full bg-[#777B52] text-[#FFF8E8] text-xs font-semibold"
+              >
+                Publish Redacted Resume
               </button>
             </form>
           </div>

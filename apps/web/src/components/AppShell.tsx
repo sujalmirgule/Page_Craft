@@ -5,6 +5,8 @@ import {
   LayoutDashboard,
   Sparkles,
   Palette,
+  FileText,
+  UserCheck,
   CreditCard,
   Globe,
   ShieldAlert,
@@ -57,8 +59,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, auth: true },
+    { to: '/profile', label: 'Profile', icon: UserCheck, auth: true },
+    { to: '/resumes', label: 'Resumes', icon: FileText, auth: false },
+    { to: '/designs', label: 'Portfolio Templates', icon: Palette, auth: false },
     { to: '/showcase', label: 'Showcase', icon: Sparkles, auth: false },
-    { to: '/designs', label: 'Designs', icon: Palette, auth: false },
     { to: '/billing', label: 'Billing', icon: CreditCard, auth: true },
     { to: '/settings/domains', label: 'Domains', icon: Globe, auth: true },
   ];

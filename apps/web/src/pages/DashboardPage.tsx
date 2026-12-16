@@ -14,6 +14,11 @@ import {
   CheckCircle2,
   AlertCircle,
   FolderOpen,
+  FileText,
+  FileUp,
+  Sparkles,
+  UserCheck,
+  ArrowRight,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../stores/authStore';
@@ -74,6 +79,15 @@ export const DashboardPage: React.FC = () => {
     queryKey: ['trash', activeWorkspaceId],
     queryFn: () => apiRequest<TrashEntry[]>('/trash'),
     enabled: Boolean(user && tab === 'trash'),
+  });
+
+  const dashboardSummaryQuery = useQuery({
+    queryKey: ['dashboard-summary', activeWorkspaceId],
+    queryFn: () =>
+      apiRequest<any>(
+        activeWorkspaceId ? `/dashboard/summary?workspaceId=${activeWorkspaceId}` : '/dashboard/summary'
+      ),
+    enabled: Boolean(user),
   });
 
   const activeWorkspace: any = workspaces.find(
@@ -198,6 +212,7 @@ export const DashboardPage: React.FC = () => {
 
   const portfolios = portfoliosQuery.data || [];
   const trashItems = trashQuery.data || [];
+  const summary = dashboardSummaryQuery.data;
 
   return (
     <AppShell>
@@ -205,21 +220,137 @@ export const DashboardPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="font-editorial text-3xl sm:text-4xl text-[#191A16] leading-tight">
-              Portfolio Studio Dashboard
+              Welcome back, {summary?.user?.name || user?.name || 'Creator'}
             </h1>
             <p className="text-xs text-[#4D4F40] mt-1">
               Workspace: <span className="text-[#191A16] font-semibold">{activeWorkspace?.name || 'Personal'}</span>
+              {summary?.profile?.headline ? ` · ${summary.profile.headline}` : ''}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold shadow-sm transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Portfolio</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {summary?.user && !summary.user.onboardingCompleted && (
+              <Link
+                to="/onboarding"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#777B52] text-[#777B52] text-xs font-semibold"
+              >
+                <Sparkles className="w-3.5 h-3.5" /> Resume Setup ({summary.user.onboardingStep || 1}/5)
+              </Link>
+            )}
+            <Link
+              to="/resumes/templates"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#E7E0D0] bg-[#FFFDF7] text-[#191A16] text-xs font-semibold hover:border-[#777B52]"
+            >
+              <FileText className="w-3.5 h-3.5 text-[#777B52]" /> New Resume
+            </Link>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F4D76B] hover:bg-[#EED05B] text-[#191A16] text-xs font-semibold shadow-sm transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Portfolio</span>
+            </button>
+          </div>
         </div>
+
+        {/* Real Authenticated Platform Metrics */}
+        {summary && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <Link
+              to="/profile"
+              className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-2 hover:border-[#777B52] transition-colors"
+            >
+              <div className="flex items-center justify-between text-xs text-[#6B6D5E]">
+                <span>Profile Completeness</span>
+                <UserCheck className="w-4 h-4 text-[#777B52]" />
+              </div>
+              <div className="text-2xl font-bold text-[#191A16]">{summary.profile.completenessScore}%</div>
+              <div className="w-full h-1.5 rounded-full bg-[#E7E0D0] overflow-hidden">
+                <div className="h-full bg-[#777B52]" style={{ width: `${summary.profile.completenessScore}%` }} />
+              </div>
+            </Link>
+            <div className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-[#6B6D5E]">
+                <span>Active Portfolios</span>
+                <FolderOpen className="w-4 h-4 text-[#777B52]" />
+              </div>
+              <div className="text-2xl font-bold text-[#191A16]">{summary.metrics.portfoliosCount}</div>
+              <div className="text-[11px] text-[#6B6D5E]">{summary.metrics.publishedPortfoliosCount} live published</div>
+            </div>
+            <Link
+              to="/resumes"
+              className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-1 hover:border-[#777B52] transition-colors"
+            >
+              <div className="flex items-center justify-between text-xs text-[#6B6D5E]">
+                <span>Tailored Resumes</span>
+                <FileText className="w-4 h-4 text-[#777B52]" />
+              </div>
+              <div className="text-2xl font-bold text-[#191A16]">{summary.metrics.resumesCount}</div>
+              <div className="text-[11px] text-[#6B6D5E]">Private by default</div>
+            </Link>
+            <Link
+              to="/profile"
+              className="rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-4 space-y-1 hover:border-[#777B52] transition-colors"
+            >
+              <div className="flex items-center justify-between text-xs text-[#6B6D5E]">
+                <span>Resume Import</span>
+                <FileUp className="w-4 h-4 text-[#777B52]" />
+              </div>
+              <div className="text-sm font-semibold text-[#191A16] pt-1">Upload PDF / DOCX</div>
+              <div className="text-[11px] text-[#6B6D5E]">Digital + Scanned OCR extraction</div>
+            </Link>
+          </div>
+        )}
+
+        {/* Recent Resumes & Real Next-Step Recommendations */}
+        {summary && (summary.recentResumes?.length > 0 || summary.recommendations?.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-editorial text-xl text-[#191A16]">Recent Resumes</h2>
+                <Link to="/resumes" className="text-xs font-semibold text-[#777B52] hover:underline">
+                  View all →
+                </Link>
+              </div>
+              {summary.recentResumes.length === 0 ? (
+                <p className="text-xs text-[#6B6D5E]">
+                  No resumes created yet. Pick from 12 templates in Resume Studio to generate your first tailored resume.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {summary.recentResumes.map((r: any) => (
+                    <Link
+                      key={r.id}
+                      to={`/resumes/${r.id}`}
+                      className="rounded-2xl border border-[#E7E0D0] bg-[#FFF8E8]/50 hover:border-[#777B52] p-3 transition-colors"
+                    >
+                      <div className="text-xs font-semibold text-[#191A16] truncate">{r.title}</div>
+                      <div className="text-[11px] text-[#6B6D5E] truncate">{r.targetRole || r.templateId}</div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="lg:col-span-5 rounded-3xl border border-[#E7E0D0] bg-[#FFFDF7] p-5 space-y-3">
+              <h2 className="font-editorial text-xl text-[#191A16]">Recommended Next Steps</h2>
+              <div className="space-y-2">
+                {(summary.recommendations || []).slice(0, 2).map((rec: any) => (
+                  <Link
+                    key={rec.id}
+                    to={rec.route}
+                    className="block rounded-2xl border border-[#E7E0D0] bg-[#FAF7EE] hover:border-[#777B52] p-3 space-y-1 transition-colors"
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#191A16]">
+                      <span>{rec.title}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#777B52]" />
+                    </div>
+                    <p className="text-[11px] text-[#4D4F40] line-clamp-2">{rec.description}</p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 border-b border-[#E7E0D0] pb-2.5 overflow-x-auto">

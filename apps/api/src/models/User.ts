@@ -23,6 +23,15 @@ export interface IUserDocument extends Document {
   passwordResetExpiresAt?: Date;
   onboardingCompleted?: boolean;
   onboardingDismissed?: boolean;
+  onboardingStep?: number;
+  onboardingData?: {
+    documentIntent?: 'portfolio' | 'resume' | 'both';
+    roleCategory?: string;
+    experienceLevel?: string;
+    profileDraft?: Record<string, any>;
+    importedFileId?: string;
+    updatedAt?: Date;
+  };
   preferredLanguage?: 'auto' | 'en' | 'hi' | 'hinglish';
   isBanned?: boolean;
   bannedReason?: string;
@@ -131,6 +140,16 @@ const UserSchema = new Schema<IUserDocument, IUserModel>(
     onboardingDismissed: {
       type: Boolean,
       default: false,
+    },
+    onboardingStep: {
+      type: Number,
+      default: 1,
+      min: 1,
+      max: 6,
+    },
+    onboardingData: {
+      type: Schema.Types.Mixed,
+      default: {},
     },
     preferredLanguage: {
       type: String,

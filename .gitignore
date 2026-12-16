@@ -50,3 +50,6 @@ coverage/
 # Temporary files
 tmp/
 temp/
+.tesseract-cache/
+*.traineddata
+.vercel/

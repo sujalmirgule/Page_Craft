@@ -451,3 +451,4 @@ export function createStarterPortfolio(ownerId: string, workspaceId: string, slu
 }
 
 export * from './templates.js';
+export * from './resumeTemplates.js';

@@ -1,9 +1,11 @@
+import crypto from 'node:crypto';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import type { ApiResponse } from '@pagecraft/types';
 import { getDatabaseConnectionState } from './database/index.js';
+import { redactSensitiveText } from './services/ai.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createWorkspaceRouter } from './routes/workspace.routes.js';
 import { createPortfolioRouter } from './routes/portfolio.routes.js';
@@ -19,6 +21,12 @@ import { createDomainsRouter } from './routes/domains.routes.js';
 import { createAnalyticsRouter } from './routes/analytics.routes.js';
 import { createNotificationsRouter } from './routes/notifications.routes.js';
 import { createAdminRouter } from './routes/admin.routes.js';
+import { createOnboardingRouter } from './routes/onboarding.routes.js';
+import { createProfileRouter } from './routes/profile.routes.js';
+import { createResumesRouter } from './routes/resumes.routes.js';
+import { createImportResumeRouter } from './routes/importResume.routes.js';
+import { createSyncRouter } from './routes/sync.routes.js';
+import { createDashboardRouter } from './routes/dashboard.routes.js';
 
 export interface AppOptions {
   allowedOrigins?: string;
@@ -54,18 +62,50 @@ export function createApp(options: string | AppOptions = 'http://localhost:3000'
 
   // Security Middleware
   app.use(helmet());
+  const exactOrigins = allowedOrigins
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const originPatternRaw = process.env.ALLOWED_ORIGIN_PATTERN?.trim();
+  let originRegex: RegExp | null = null;
+  if (originPatternRaw) {
+    try {
+      originRegex = new RegExp(originPatternRaw);
+    } catch {
+      originRegex = null;
+    }
+  }
+
   app.use(
     cors({
-      origin: allowedOrigins.split(',').map((o) => o.trim()),
+      origin: (origin, callback) => {
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        if (exactOrigins.includes(origin) || (originRegex && originRegex.test(origin))) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     })
   );
+
+  // Request correlation ID for structured logs without exposing credentials
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const incomingId = typeof req.headers['x-request-id'] === 'string' ? req.headers['x-request-id'].slice(0, 64) : '';
+    const requestId = incomingId || crypto.randomUUID();
+    res.setHeader('X-Request-Id', requestId);
+    next();
+  });
 
   // Cookie Parser Middleware
   app.use(cookieParser(cookieSecret));
 
   // Body Parsing Middleware
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
 
   // Health and System Endpoints
@@ -134,6 +174,12 @@ export function createApp(options: string | AppOptions = 'http://localhost:3000'
   app.use('/api/v1/analytics', createAnalyticsRouter(jwtAccessSecret));
   app.use('/api/v1/notifications', createNotificationsRouter(jwtAccessSecret));
   app.use('/api/v1/admin', createAdminRouter(jwtAccessSecret));
+  app.use('/api/v1/onboarding', createOnboardingRouter(jwtAccessSecret));
+  app.use('/api/v1/profile', createProfileRouter(jwtAccessSecret));
+  app.use('/api/v1/resumes', createResumesRouter(jwtAccessSecret));
+  app.use('/api/v1/import-resume', createImportResumeRouter(jwtAccessSecret));
+  app.use('/api/v1/sync', createSyncRouter(jwtAccessSecret));
+  app.use('/api/v1/dashboard', createDashboardRouter(jwtAccessSecret));
 
   // 404 Handler
   app.use((req: Request, res: Response) => {
@@ -151,14 +197,15 @@ export function createApp(options: string | AppOptions = 'http://localhost:3000'
     res.status(404).json(response);
   });
 
-  // Global Error Handler
-  app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-    console.error('[API Error]:', err);
+  // Global Error Handler (never leaks secrets or raw stack traces in production)
+  app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+    const safeMsg = redactSensitiveText(err?.message || 'An unexpected error occurred');
+    console.error(`[API Error] ${req.method} ${req.path}:`, safeMsg);
     const response: ApiResponse = {
       success: false,
       error: {
         code: 'INTERNAL_SERVER_ERROR',
-        message: err.message || 'An unexpected error occurred',
+        message: isProduction ? 'An unexpected error occurred' : safeMsg,
       },
       meta: {
         timestamp: new Date().toISOString(),

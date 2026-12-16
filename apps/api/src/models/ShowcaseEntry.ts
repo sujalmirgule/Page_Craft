@@ -1,8 +1,14 @@
 import mongoose, { Schema, Document, Model, Types } from 'mongoose';
-import type { ShowcaseCategory } from '@pagecraft/types';
+import type {
+  ResumeShowcaseRedaction,
+  ShowcaseCategory,
+  ShowcaseEntryType,
+} from '@pagecraft/types';
 
 export interface IShowcaseEntryDocument extends Document {
-  portfolioId: Types.ObjectId;
+  entryType: ShowcaseEntryType;
+  portfolioId?: Types.ObjectId;
+  resumeId?: Types.ObjectId;
   publishedSiteId?: Types.ObjectId;
   authorId: Types.ObjectId;
   authorName: string;
@@ -12,6 +18,9 @@ export interface IShowcaseEntryDocument extends Document {
   category: ShowcaseCategory;
   tags: string[];
   thumbnailUrl?: string;
+  redactedSnapshot?: Record<string, any>;
+  redactionSettings?: ResumeShowcaseRedaction;
+  consentAcceptedAt?: Date;
   likesCount: number;
   commentsCount: number;
   ratingsCount: number;
@@ -27,7 +36,14 @@ export interface IShowcaseEntryDocument extends Document {
 
 const ShowcaseEntrySchema = new Schema<IShowcaseEntryDocument>(
   {
-    portfolioId: { type: Schema.Types.ObjectId, ref: 'Portfolio', required: true, unique: true, index: true },
+    entryType: {
+      type: String,
+      enum: ['portfolio', 'resume'],
+      default: 'portfolio',
+      index: true,
+    },
+    portfolioId: { type: Schema.Types.ObjectId, ref: 'Portfolio' },
+    resumeId: { type: Schema.Types.ObjectId, ref: 'Resume' },
     publishedSiteId: { type: Schema.Types.ObjectId, ref: 'PublishedSite' },
     authorId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     authorName: { type: String, required: true, trim: true },
@@ -42,6 +58,14 @@ const ShowcaseEntrySchema = new Schema<IShowcaseEntryDocument>(
     },
     tags: { type: [String], default: [], index: true },
     thumbnailUrl: { type: String, trim: true, default: '' },
+    redactedSnapshot: { type: Schema.Types.Mixed },
+    redactionSettings: {
+      hideEmail: { type: Boolean, default: true },
+      hidePhone: { type: Boolean, default: true },
+      hideLocation: { type: Boolean, default: false },
+      hideWebsite: { type: Boolean, default: false },
+    },
+    consentAcceptedAt: { type: Date },
     likesCount: { type: Number, default: 0, min: 0 },
     commentsCount: { type: Number, default: 0, min: 0 },
     ratingsCount: { type: Number, default: 0, min: 0 },
@@ -60,6 +84,15 @@ const ShowcaseEntrySchema = new Schema<IShowcaseEntryDocument>(
   { timestamps: true, collection: 'showcase_entries' }
 );
 
+ShowcaseEntrySchema.index(
+  { portfolioId: 1 },
+  { unique: true, partialFilterExpression: { portfolioId: { $exists: true } } }
+);
+ShowcaseEntrySchema.index(
+  { resumeId: 1 },
+  { unique: true, partialFilterExpression: { resumeId: { $exists: true } } }
+);
+ShowcaseEntrySchema.index({ entryType: 1, moderationStatus: 1, likesCount: -1 });
 ShowcaseEntrySchema.index({ moderationStatus: 1, likesCount: -1 });
 ShowcaseEntrySchema.index({ moderationStatus: 1, averageRating: -1 });
 

@@ -10,6 +10,10 @@ export interface DatabaseConnectionConfig {
 
 let isInitialized = false;
 
+const globalMongoState = globalThis as typeof globalThis & {
+  __pagecraftConnectPromise?: Promise<typeof mongoose> | null;
+};
+
 function registerConnectionEvents(): void {
   if (isInitialized) return;
   isInitialized = true;
@@ -32,30 +36,42 @@ function registerConnectionEvents(): void {
 }
 
 /**
- * Connect to MongoDB Atlas with connection pooling and resilience configuration
+ * Connect to MongoDB Atlas with serverless-safe cached pooling and resilience configuration
  */
 export async function connectToDatabase(
   uri?: string,
   options: mongoose.ConnectOptions = {}
 ): Promise<typeof mongoose> {
   const targetUri = uri || process.env.MONGODB_URI || 'mongodb://localhost:27017/pagecraft';
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 
   registerConnectionEvents();
 
-  // If already connected, reuse existing connection
   if (mongoose.connection.readyState === 1) {
     return mongoose;
   }
 
+  if (globalMongoState.__pagecraftConnectPromise) {
+    return globalMongoState.__pagecraftConnectPromise;
+  }
+
   const defaultOptions: mongoose.ConnectOptions = {
-    maxPoolSize: 20,
-    minPoolSize: 5,
+    maxPoolSize: isServerless ? 10 : 20,
+    minPoolSize: isServerless ? 0 : 5,
     serverSelectionTimeoutMS: 5000,
     socketTimeoutMS: 45000,
     ...options,
   };
 
-  return mongoose.connect(targetUri, defaultOptions);
+  globalMongoState.__pagecraftConnectPromise = mongoose
+    .connect(targetUri, defaultOptions)
+    .then((conn) => conn)
+    .catch((err) => {
+      globalMongoState.__pagecraftConnectPromise = null;
+      throw err;
+    });
+
+  return globalMongoState.__pagecraftConnectPromise;
 }
 
 /**

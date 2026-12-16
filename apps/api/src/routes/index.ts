@@ -17,5 +17,11 @@ export * from './domains.routes.js';
 export * from './analytics.routes.js';
 export * from './notifications.routes.js';
 export * from './admin.routes.js';
+export * from './onboarding.routes.js';
+export * from './profile.routes.js';
+export * from './resumes.routes.js';
+export * from './importResume.routes.js';
+export * from './sync.routes.js';
+export * from './dashboard.routes.js';
 
 

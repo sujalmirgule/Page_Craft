@@ -176,8 +176,8 @@ export const RegisterPage: React.FC = () => {
         workspaces: data.defaultWorkspace ? [data.defaultWorkspace] : [],
         accessToken: data.accessToken,
       });
-      notify('success', 'Workspace created', 'Your studio is ready.');
-      navigate('/dashboard');
+      notify('success', 'Workspace created', 'Let’s set up your Pagecraft profile.');
+      navigate(data.user?.onboardingCompleted || data.user?.onboardingDismissed ? '/dashboard' : '/onboarding');
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to register account');
     } finally {
@@ -282,9 +282,15 @@ export const OAuthCallbackPage: React.FC = () => {
         // Deduplicated bootstrap uses HttpOnly refresh_token cookie via tryRefreshAccessToken mutex (zero tokens in URL)
         await useAuthStore.getState().bootstrapSession();
         if (!active) return;
-        if (useAuthStore.getState().user) {
+        const authedUser = useAuthStore.getState().user;
+        if (authedUser) {
           notify('success', `Signed in with ${providerLabel}`, 'Your workspace is ready.');
-          navigate('/dashboard', { replace: true });
+          navigate(
+            authedUser.onboardingCompleted || authedUser.onboardingDismissed
+              ? '/dashboard'
+              : '/onboarding',
+            { replace: true }
+          );
         } else {
           navigate('/login?oauthError=OAUTH_SESSION_FAILED', { replace: true });
         }

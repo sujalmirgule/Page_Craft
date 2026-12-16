@@ -16,7 +16,7 @@ import {
   isConfiguredOAuthCredential,
   generateOAuthState,
   registerOAuthPendingState,
-  consumeOAuthPendingState,
+  consumeSignedOAuthState,
   generatePkcePair,
   verifyOAuthState,
   resolveOAuthCallbackUrl,
@@ -572,7 +572,7 @@ export function createAuthRouter(config: {
       protocol: req.protocol,
       host: req.get('host'),
     });
-    const state = generateOAuthState();
+    const state = generateOAuthState(jwtAccessSecret);
     const { codeVerifier, codeChallenge } = generatePkcePair();
     registerOAuthPendingState(state);
 
@@ -626,7 +626,7 @@ export function createAuthRouter(config: {
       }
       clearGoogleOAuthCookies();
 
-      if (!(testUser && process.env.NODE_ENV === 'test') && !consumeOAuthPendingState(state)) {
+      if (!(testUser && process.env.NODE_ENV === 'test') && !consumeSignedOAuthState(state, jwtAccessSecret)) {
         sendOAuthError(
           req,
           res,
@@ -850,7 +850,7 @@ export function createAuthRouter(config: {
       protocol: req.protocol,
       host: req.get('host'),
     });
-    const state = generateOAuthState();
+    const state = generateOAuthState(jwtAccessSecret);
     const { codeVerifier, codeChallenge } = generatePkcePair();
     registerOAuthPendingState(state);
 
@@ -904,7 +904,7 @@ export function createAuthRouter(config: {
       }
       clearGitHubOAuthCookies();
 
-      if (!(testUser && process.env.NODE_ENV === 'test') && !consumeOAuthPendingState(state)) {
+      if (!(testUser && process.env.NODE_ENV === 'test') && !consumeSignedOAuthState(state, jwtAccessSecret)) {
         sendOAuthError(
           req,
           res,

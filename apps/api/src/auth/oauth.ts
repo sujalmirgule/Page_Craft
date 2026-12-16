@@ -27,8 +27,42 @@ export function isConfiguredOAuthCredential(value?: string): value is string {
 /**
  * Generate cryptographically secure random state parameter for CSRF mitigation
  */
-export function generateOAuthState(): string {
-  return crypto.randomBytes(32).toString('hex');
+export function generateOAuthState(signingSecret?: string): string {
+  const nonce = crypto.randomBytes(32).toString('hex');
+  if (!signingSecret) return nonce;
+  const exp = Date.now() + 10 * 60 * 1000;
+  const payload = `${nonce}.${exp}`;
+  const sig = crypto.createHmac('sha256', signingSecret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+const consumedSignedStates = new Map<string, number>();
+
+/**
+ * Verifies an HMAC-signed OAuth state token for stateless serverless callbacks, while still blocking replays in-process.
+ */
+export function consumeSignedOAuthState(state: string, signingSecret?: string): boolean {
+  if (!state) return false;
+  if (consumeOAuthPendingState(state)) {
+    consumedSignedStates.set(state, Date.now() + 10 * 60 * 1000);
+    return true;
+  }
+  if (!signingSecret) return false;
+  const parts = state.split('.');
+  if (parts.length !== 3) return false;
+  const [nonce, expStr, providedSig] = parts;
+  const exp = Number(expStr);
+  if (!nonce || !Number.isFinite(exp) || exp <= Date.now()) return false;
+  if (consumedSignedStates.has(state)) return false;
+  const expectedSig = crypto
+    .createHmac('sha256', signingSecret)
+    .update(`${nonce}.${expStr}`)
+    .digest('base64url');
+  if (providedSig.length !== expectedSig.length) return false;
+  const valid = crypto.timingSafeEqual(Buffer.from(providedSig), Buffer.from(expectedSig));
+  if (!valid) return false;
+  consumedSignedStates.set(state, exp);
+  return true;
 }
 
 /**

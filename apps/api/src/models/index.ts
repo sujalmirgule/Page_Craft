@@ -18,3 +18,8 @@ export * from './AnalyticsEvent.js';
 export * from './Notification.js';
 export * from './JobRecord.js';
 export * from './AiConversationSession.js';
+export * from './ProfessionalProfile.js';
+export * from './Resume.js';
+export * from './ResumeVersion.js';
+export * from './ImportedResumeFile.js';
+export * from './SyncAuditEvent.js';

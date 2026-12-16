@@ -3,6 +3,8 @@ import { Redis } from 'ioredis';
 
 export const QUEUE_NAMES = {
   PDF_ATS: 'pdf-ats-generation',
+  RESUME_PDF: 'resume-pdf-export',
+  RESUME_IMPORT_OCR: 'resume-import-ocr',
   ASSET_OPT: 'image-asset-optimization',
   ANALYTICS: 'analytics-rollup',
 } as const;
@@ -73,6 +75,8 @@ export async function dispatchBackgroundJob(
   }
 
   const job = await queue.add(jobName, data, {
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 2000 },
     removeOnComplete: 50,
     removeOnFail: 100,
   });

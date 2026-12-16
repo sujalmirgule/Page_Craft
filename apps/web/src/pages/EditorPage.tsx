@@ -56,6 +56,7 @@ import {
   Edit3,
   Check,
   X,
+  RefreshCw,
 } from 'lucide-react';
 import type { BlockSchema, BlockType, BreakpointKey, PortfolioDocument } from '@pagecraft/types';
 import {
@@ -435,6 +436,12 @@ export const EditorPage: React.FC = () => {
   const [githubUser, setGithubUser] = useState('');
   const [githubRepos, setGithubRepos] = useState<any[]>([]);
   const [githubLoading, setGithubLoading] = useState(false);
+
+  const [profileSyncOpen, setProfileSyncOpen] = useState(false);
+  const [profileSyncDir, setProfileSyncDir] = useState<'profile_to_portfolio' | 'portfolio_to_profile'>('profile_to_portfolio');
+  const [profileSyncPreview, setProfileSyncPreview] = useState<any>(null);
+  const [profileSyncResolutions, setProfileSyncResolutions] = useState<Record<string, 'keep_target' | 'overwrite_with_source'>>({});
+  const [profileSyncEvents, setProfileSyncEvents] = useState<any[]>([]);
 
   const [newPageTitle, setNewPageTitle] = useState('');
   const [newNavLabel, setNewNavLabel] = useState('');
@@ -1006,6 +1013,30 @@ export const EditorPage: React.FC = () => {
           <button type="button" onClick={() => setGithubOpen(true)} title="Import from GitHub" className="p-2 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[#191A16]">
             <Github className="w-3.5 h-3.5" />
           </button>
+          <button
+            type="button"
+            onClick={async () => {
+              setProfileSyncOpen(true);
+              try {
+                const [prev, hist] = await Promise.all([
+                  apiRequest('/sync/preview', { method: 'POST', body: { direction: profileSyncDir, targetId: portfolioId || portfolio.id } }),
+                  apiRequest('/sync/history'),
+                ]);
+                setProfileSyncPreview(prev);
+                setProfileSyncEvents(hist || []);
+                const defaults: Record<string, 'keep_target' | 'overwrite_with_source'> = {};
+                for (const c of prev?.conflicts || []) defaults[c.fieldPath] = 'keep_target';
+                setProfileSyncResolutions(defaults);
+              } catch (err: any) {
+                notify('error', 'Profile sync error', err?.message);
+              }
+            }}
+            title="Sync with Professional Profile"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#777B52]/35 bg-[#FFF8E8] hover:bg-[#F5EFE0] text-[11px] font-semibold text-[#565A38]"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Sync Profile</span>
+          </button>
           <button type="button" onClick={() => downloadClientNormalPdf(portfolio)} title="Download Normal PDF" className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E0D0] hover:bg-[#F5EFE0] text-[11px] font-medium text-[#191A16]">
             <FileDown className="w-3.5 h-3.5" />
             <span>PDF</span>
@@ -1527,6 +1558,114 @@ export const EditorPage: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+      {profileSyncOpen && (
+        <div className="fixed inset-0 z-50 bg-[#191A16]/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E7E0D0] bg-[#FFFDF7] p-6 space-y-4 shadow-editorial-lg max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h2 className="font-editorial text-lg text-[#191A16]">Profile ↔ Portfolio Sync</h2>
+              <button type="button" onClick={() => setProfileSyncOpen(false)} className="text-xs font-medium text-[#615F52] hover:text-[#191A16]">
+                Close
+              </button>
+            </div>
+            <div className="flex gap-2">
+              {(['profile_to_portfolio', 'portfolio_to_profile'] as const).map((dir) => (
+                <button
+                  key={dir}
+                  type="button"
+                  onClick={async () => {
+                    setProfileSyncDir(dir);
+                    try {
+                      const prev = await apiRequest('/sync/preview', {
+                        method: 'POST',
+                        body: { direction: dir, targetId: portfolioId || portfolio.id },
+                      });
+                      setProfileSyncPreview(prev);
+                    } catch (err: any) {
+                      notify('error', 'Preview error', err?.message);
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
+                    profileSyncDir === dir ? 'bg-[#777B52] text-[#FFF8E8]' : 'border border-[#E7E0D0]'
+                  }`}
+                >
+                  {dir === 'profile_to_portfolio' ? 'Profile → Portfolio' : 'Portfolio → Profile'}
+                </button>
+              ))}
+            </div>
+            {profileSyncPreview && (
+              <div className="space-y-2.5 text-xs">
+                <div className="font-semibold">
+                  Auto-Syncable Fields: {profileSyncPreview.autoSyncableFields?.length || 0}
+                </div>
+                {(profileSyncPreview.conflicts || []).map((c: any) => (
+                  <div key={c.fieldPath} className="rounded-xl border border-[#E7E0D0] bg-[#FAF7EE] p-3 flex items-center justify-between gap-2">
+                    <span className="font-semibold">{c.label}</span>
+                    <select
+                      value={profileSyncResolutions[c.fieldPath] || 'keep_target'}
+                      onChange={(e) => setProfileSyncResolutions({ ...profileSyncResolutions, [c.fieldPath]: e.target.value as any })}
+                      className="rounded-lg border border-[#E7E0D0] bg-white px-2 py-1 text-xs"
+                    >
+                      <option value="keep_target">Keep Custom Target</option>
+                      <option value="overwrite_with_source">Overwrite with Source</option>
+                    </select>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await apiRequest('/sync/apply', {
+                        method: 'POST',
+                        body: {
+                          direction: profileSyncDir,
+                          targetId: portfolioId || portfolio.id,
+                          resolutions: profileSyncResolutions,
+                        },
+                      });
+                      const freshDoc = await apiRequest<PortfolioDocument>(`/portfolios/${portfolioId || portfolio.id}`);
+                      loadPortfolio(freshDoc);
+                      setProfileSyncOpen(false);
+                      notify('success', 'Sync applied with rollback snapshot');
+                    } catch (err: any) {
+                      notify('error', 'Sync apply failed', err?.message);
+                    }
+                  }}
+                  className="px-4 py-2 rounded-full bg-[#F4D76B] text-[#191A16] font-semibold"
+                >
+                  Apply Sync Plan
+                </button>
+              </div>
+            )}
+            {profileSyncEvents.length > 0 && (
+              <div className="pt-2 border-t border-[#E7E0D0] space-y-1.5 text-xs">
+                <div className="font-semibold">Recent Sync History</div>
+                {profileSyncEvents.slice(0, 3).map((ev: any) => (
+                  <div key={ev.id} className="flex items-center justify-between rounded-xl border border-[#E7E0D0] px-3 py-1.5">
+                    <span>{ev.direction.replace(/_/g, ' ')}</span>
+                    {ev.rolledBackAt ? (
+                      <span className="text-[#615F52]">Rolled back</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await apiRequest(`/sync/history/${ev.id}/rollback`, { method: 'POST' });
+                          const freshDoc = await apiRequest<PortfolioDocument>(`/portfolios/${portfolioId || portfolio.id}`);
+                          loadPortfolio(freshDoc);
+                          setProfileSyncOpen(false);
+                          notify('success', 'Sync rolled back');
+                        }}
+                        className="text-[#777B52] font-semibold hover:underline"
+                      >
+                        Rollback
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

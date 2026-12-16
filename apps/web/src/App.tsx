@@ -20,6 +20,10 @@ import { AnalyticsPage } from './pages/AnalyticsPage';
 import { BillingPage } from './pages/BillingPage';
 import { DomainsPage } from './pages/DomainsPage';
 import { AdminPage } from './pages/AdminPage';
+import { OnboardingPage } from './pages/OnboardingPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { ResumeTemplatesPage } from './pages/ResumeTemplatesPage';
+import { ResumeEditorPage } from './pages/ResumeEditorPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -75,8 +79,42 @@ export const App: React.FC = () => {
             <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
             <Route path="/showcase" element={<ShowcasePage />} />
             <Route path="/designs" element={<DesignsPage />} />
+            <Route path="/resumes/templates" element={<ResumeTemplatesPage />} />
             <Route path="/p/:slug" element={<PublicPortfolioPage />} />
             <Route path="/p/:slug/:pageSlug" element={<PublicPortfolioPage />} />
+
+            <Route
+              path="/onboarding"
+              element={
+                <ProtectedRoute>
+                  <OnboardingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/resumes"
+              element={
+                <ProtectedRoute>
+                  <ResumeTemplatesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/resumes/:resumeId"
+              element={
+                <ProtectedRoute>
+                  <ResumeEditorPage />
+                </ProtectedRoute>
+              }
+            />
 
             <Route
               path="/dashboard"

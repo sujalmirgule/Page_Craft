@@ -693,4 +693,272 @@ export const BlockReorderValidator = z.object({
   { message: 'Either blockIds array or startIndex and endIndex must be provided' }
 );
 
+// ==========================================
+// PROFESSIONAL PROFILE, ONBOARDING & RESUME VALIDATORS
+// ==========================================
+
+export const SafeOptionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (v) => {
+      if (!v) return true;
+      try {
+        const u = new URL(v);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'URL must use http:// or https://' }
+  )
+  .optional()
+  .or(z.literal(''));
+
+export const ProfilePersonalInfoValidator = z.object({
+  fullName: z.string().trim().min(1, 'Full name is required').max(120),
+  email: z.string().trim().email('Invalid email').max(160).optional().or(z.literal('')),
+  phone: z.string().trim().max(40).optional().or(z.literal('')),
+  location: z.string().trim().max(120).optional().or(z.literal('')),
+  website: SafeOptionalHttpUrlSchema,
+  avatarUrl: SafeOptionalHttpUrlSchema,
+});
+
+export const ProfileExperienceEntryValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  role: z.string().trim().min(1, 'Role is required').max(120),
+  company: z.string().trim().min(1, 'Company is required').max(120),
+  location: z.string().trim().max(100).optional().or(z.literal('')),
+  startDate: z.string().trim().min(1, 'Start date is required').max(40),
+  endDate: z.string().trim().max(40).optional().or(z.literal('')),
+  current: z.boolean().optional().default(false),
+  summary: z.string().trim().max(1000).optional().or(z.literal('')),
+  bullets: z.array(z.string().trim().max(500)).max(20).default([]),
+});
+
+export const ProfileEducationEntryValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  degree: z.string().trim().min(1, 'Degree is required').max(140),
+  institution: z.string().trim().min(1, 'Institution is required').max(140),
+  fieldOfStudy: z.string().trim().max(120).optional().or(z.literal('')),
+  startDate: z.string().trim().max(40).optional().or(z.literal('')),
+  endDate: z.string().trim().max(40).optional().or(z.literal('')),
+  gpa: z.string().trim().max(30).optional().or(z.literal('')),
+  description: z.string().trim().max(800).optional().or(z.literal('')),
+});
+
+export const ProfileSkillEntryValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  name: z.string().trim().min(1, 'Skill name is required').max(80),
+  category: z.string().trim().max(60).optional().or(z.literal('')),
+  level: z.enum(['beginner', 'intermediate', 'advanced', 'expert']).optional().default('advanced'),
+});
+
+export const ProfileProjectEntryValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  name: z.string().trim().min(1, 'Project name is required').max(140),
+  role: z.string().trim().max(100).optional().or(z.literal('')),
+  description: z.string().trim().max(2000).default(''),
+  technologies: z.array(z.string().trim().max(50)).max(25).default([]),
+  liveUrl: SafeOptionalHttpUrlSchema,
+  repoUrl: SafeOptionalHttpUrlSchema,
+  startDate: z.string().trim().max(40).optional().or(z.literal('')),
+  endDate: z.string().trim().max(40).optional().or(z.literal('')),
+  highlights: z.array(z.string().trim().max(500)).max(15).default([]),
+});
+
+export const ProfileCertificationEntryValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  name: z.string().trim().min(1).max(160),
+  issuer: z.string().trim().min(1).max(140),
+  issueDate: z.string().trim().max(40).optional().or(z.literal('')),
+  expiryDate: z.string().trim().max(40).optional().or(z.literal('')),
+  credentialUrl: SafeOptionalHttpUrlSchema,
+});
+
+export const ProfileAchievementEntryValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  title: z.string().trim().min(1).max(160),
+  issuer: z.string().trim().max(120).optional().or(z.literal('')),
+  date: z.string().trim().max(40).optional().or(z.literal('')),
+  description: z.string().trim().max(600).optional().or(z.literal('')),
+});
+
+export const ProfileLanguageEntryValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  name: z.string().trim().min(1).max(60),
+  proficiency: z
+    .enum(['native', 'fluent', 'professional', 'conversational', 'basic'])
+    .default('professional'),
+});
+
+export const ProfileSocialLinkValidator = z.object({
+  id: z.string().min(1).max(80).optional(),
+  platform: z.string().trim().min(1).max(50),
+  url: z
+    .string()
+    .trim()
+    .url('Social link must be a valid URL')
+    .max(500)
+    .refine((v) => v.startsWith('http://') || v.startsWith('https://'), 'URL must use http:// or https://'),
+  label: z.string().trim().max(60).optional().or(z.literal('')),
+});
+
+export const ProfessionalProfileUpdateValidator = z.object({
+  personalInfo: ProfilePersonalInfoValidator.partial().optional(),
+  headline: z.string().trim().max(180).optional(),
+  summary: z.string().trim().max(3000).optional(),
+  contactInfo: z
+    .object({
+      email: z.string().trim().email().max(160).optional().or(z.literal('')),
+      phone: z.string().trim().max(40).optional().or(z.literal('')),
+      location: z.string().trim().max(120).optional().or(z.literal('')),
+      website: SafeOptionalHttpUrlSchema,
+      availability: z.string().trim().max(120).optional().or(z.literal('')),
+    })
+    .optional(),
+  workExperience: z.array(ProfileExperienceEntryValidator).max(50).optional(),
+  education: z.array(ProfileEducationEntryValidator).max(30).optional(),
+  skills: z.array(ProfileSkillEntryValidator).max(100).optional(),
+  projects: z.array(ProfileProjectEntryValidator).max(50).optional(),
+  certifications: z.array(ProfileCertificationEntryValidator).max(50).optional(),
+  achievements: z.array(ProfileAchievementEntryValidator).max(50).optional(),
+  languages: z.array(ProfileLanguageEntryValidator).max(20).optional(),
+  socialLinks: z.array(ProfileSocialLinkValidator).max(20).optional(),
+});
+
+export const OnboardingStateUpdateValidator = z.object({
+  onboardingStep: z.number().int().min(1).max(6).optional(),
+  onboardingCompleted: z.boolean().optional(),
+  onboardingDismissed: z.boolean().optional(),
+  preferredLanguage: z.enum(['auto', 'en', 'hi', 'hinglish']).optional(),
+  documentIntent: z.enum(['portfolio', 'resume', 'both']).optional(),
+  roleCategory: z.string().trim().max(80).optional(),
+  experienceLevel: z.string().trim().max(60).optional(),
+  profileDraft: z
+    .object({
+      fullName: z.string().trim().max(120).optional(),
+      headline: z.string().trim().max(180).optional(),
+      location: z.string().trim().max(120).optional(),
+      summary: z.string().trim().max(2500).optional(),
+      skills: z.array(z.string().trim().max(80)).max(60).optional(),
+      primaryGoal: z.string().trim().max(180).optional(),
+    })
+    .optional(),
+});
+
+export const ResumeStyleValidator = z.object({
+  templateId: z.string().min(1).max(80),
+  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Accent color must be a 6-digit hex color'),
+  fontFamily: z.enum(['Inter', 'Georgia', 'Merriweather', 'IBM Plex Sans', 'Roboto Slab']),
+  fontSize: z.enum(['compact', 'standard', 'comfortable']),
+  lineHeight: z.enum(['tight', 'normal', 'relaxed']),
+  layoutMode: z.enum(['single-column', 'two-column']),
+  showPhoto: z.boolean(),
+  pageSize: z.enum(['A4', 'Letter']),
+});
+
+export const ResumeSectionOrderItemValidator = z.object({
+  id: z.string().min(1).max(80),
+  type: z.enum([
+    'summary',
+    'experience',
+    'education',
+    'skills',
+    'projects',
+    'certifications',
+    'achievements',
+    'languages',
+  ]),
+  title: z.string().trim().min(1).max(80),
+  visible: z.boolean(),
+  order: z.number().int().min(0),
+});
+
+export const ResumeCreateValidator = z.object({
+  title: z.string().trim().min(1, 'Resume title is required').max(120),
+  targetRole: z.string().trim().max(120).optional().or(z.literal('')),
+  templateId: z.string().min(1).max(80).default('modern-olive-editorial'),
+  seedFromProfile: z.boolean().default(true),
+  importId: z.string().min(1).max(80).optional(),
+});
+
+export const ResumeUpdateValidator = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  targetRole: z.string().trim().max(120).optional().or(z.literal('')),
+  templateId: z.string().min(1).max(80).optional(),
+  style: ResumeStyleValidator.partial().optional(),
+  sectionOrder: z.array(ResumeSectionOrderItemValidator).max(16).optional(),
+  content: z.record(z.any()).optional(),
+  customizedFields: z.array(z.string().max(120)).max(200).optional(),
+  createSnapshotLabel: z.string().trim().max(80).optional(),
+});
+
+export const ResumeTailorValidator = z.object({
+  jobDescription: z.string().trim().min(20, 'Please paste a job description (at least 20 characters)').max(10000),
+  targetRole: z.string().trim().max(120).optional(),
+});
+
+export const ResumeShowcaseSubmitValidator = z.object({
+  resumeId: z.string().min(1),
+  title: z.string().trim().min(2).max(120),
+  summary: z.string().trim().min(10).max(500),
+  category: z.enum(['software-engineer', 'designer', 'product-manager', 'student', 'other']),
+  tags: z.array(z.string().trim().max(30)).max(8).default([]),
+  consentConfirmed: z.literal(true, {
+    errorMap: () => ({ message: 'You must explicitly confirm public Resume Showcase consent before publishing.' }),
+  }),
+  redaction: z.object({
+    hideEmail: z.boolean().default(true),
+    hidePhone: z.boolean().default(true),
+    hideLocation: z.boolean().default(false),
+    hideWebsite: z.boolean().default(false),
+  }),
+});
+
+export const ImportReviewConfirmValidator = z.object({
+  target: z.enum(['profile', 'resume', 'both']).default('profile'),
+  mergeStrategy: z.enum(['merge', 'replace']).default('merge'),
+  resumeTitle: z.string().trim().max(120).optional(),
+  resumeTemplateId: z.string().trim().max(80).optional(),
+  reviewedData: z.object({
+    personalInfo: ProfilePersonalInfoValidator.partial(),
+    headline: z.string().trim().max(180).default(''),
+    summary: z.string().trim().max(3000).default(''),
+    workExperience: z.array(ProfileExperienceEntryValidator).max(50).default([]),
+    education: z.array(ProfileEducationEntryValidator).max(30).default([]),
+    skills: z.array(ProfileSkillEntryValidator).max(100).default([]),
+    projects: z.array(ProfileProjectEntryValidator).max(50).default([]),
+    certifications: z.array(ProfileCertificationEntryValidator).max(50).default([]),
+    achievements: z.array(ProfileAchievementEntryValidator).max(50).default([]),
+    languages: z.array(ProfileLanguageEntryValidator).max(20).default([]),
+    socialLinks: z.array(ProfileSocialLinkValidator).max(20).default([]),
+  }),
+});
+
+export const SyncPreviewValidator = z.object({
+  direction: z.enum([
+    'profile_to_resume',
+    'profile_to_portfolio',
+    'resume_to_profile',
+    'portfolio_to_profile',
+  ]),
+  targetId: z.string().min(1),
+});
+
+export const SyncApplyValidator = z.object({
+  direction: z.enum([
+    'profile_to_resume',
+    'profile_to_portfolio',
+    'resume_to_profile',
+    'portfolio_to_profile',
+  ]),
+  targetId: z.string().min(1),
+  resolutions: z
+    .record(z.string(), z.enum(['keep_target', 'overwrite_with_source']))
+    .default({}),
+  fieldsToSync: z.array(z.string().max(120)).optional(),
+});
+
 
